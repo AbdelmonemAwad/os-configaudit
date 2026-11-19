@@ -1,0 +1,286 @@
+{
+ "version": 1,
+ "weights": {
+  "high": 15,
+  "medium": 5,
+  "low": 1,
+  "info": 0
+ },
+ "groups": {
+  "rules": "Rules",
+  "nat": "NAT",
+  "admin": "Administration",
+  "users": "Users and passwords",
+  "xgs": "XGS"
+ },
+ "thresholds": {
+  "remote_admin_ports": ["22", "23", "135-139", "445", "3389", "5900-5901"],
+  "password_age_days": 365,
+  "rsa_min_bits": 2048,
+  "verify_max_users": 400,
+  "verify_seconds": 90,
+  "xgs_status_seconds": 30
+ },
+ "checks": [
+  {
+   "id": "R1",
+   "group": "rules",
+   "severity": "high",
+   "enabled": true,
+   "link": "/ui/firewall/filter",
+   "link_ref": "/ui/firewall/filter#{ref}",
+   "title": "A pass rule lets everything in from outside",
+   "advice": "The rule passes any source to any destination, on every port and protocol, on an interface that faces outside. Narrow it to the hosts and ports it is for, or remove it."
+  },
+  {
+   "id": "R2",
+   "group": "rules",
+   "severity": "high",
+   "enabled": true,
+   "link": "/ui/firewall/filter",
+   "link_ref": "/ui/firewall/filter#{ref}",
+   "title": "A rule lets anyone outside reach the web GUI or SSH",
+   "advice": "The rule passes traffic from any address, on an interface that faces outside, to the firewall itself on the port of the web GUI or of SSH. Allow only the addresses that manage it, or manage it through a VPN."
+  },
+  {
+   "id": "R3",
+   "group": "rules",
+   "severity": "info",
+   "enabled": true,
+   "link": "/ui/firewall/migration",
+   "link_ref": "",
+   "title": "Rules of the old kind are still in the configuration",
+   "advice": "They are loaded as they are, but the rules page does not show them. The migration page moves them to the new rules."
+  },
+  {
+   "id": "R4",
+   "group": "rules",
+   "severity": "low",
+   "enabled": true,
+   "link": "/interfaces.php",
+   "link_ref": "/interfaces.php?if={ref}",
+   "title": "An outside interface does not block private or bogon networks",
+   "advice": "Block private networks or Block bogon networks is off on this interface, so traffic from addresses that cannot come from the internet reaches the rules. Turn both on, unless the network above the interface is a private one."
+  },
+  {
+   "id": "N1",
+   "group": "nat",
+   "severity": "high",
+   "enabled": true,
+   "link": "/ui/firewall/d_nat",
+   "link_ref": "",
+   "title": "A port forward sends traffic from outside to the web GUI or SSH",
+   "advice": "The forward takes traffic arriving on an interface that faces outside to an address of the firewall itself, on the port of the web GUI or of SSH. Remove it, and manage the firewall through a VPN."
+  },
+  {
+   "id": "N2",
+   "group": "nat",
+   "severity": "medium",
+   "enabled": true,
+   "link": "/ui/firewall/d_nat",
+   "link_ref": "",
+   "title": "A port forward passes traffic without any rule",
+   "advice": "Its filter rule is set to Pass: pf lets the forwarded traffic through without a rule, so no rule narrows it or logs it. Set it to Register rule, and narrow that rule."
+  },
+  {
+   "id": "N3",
+   "group": "nat",
+   "severity": "medium",
+   "enabled": true,
+   "link": "/ui/firewall/d_nat",
+   "link_ref": "",
+   "title": "A port forward opens remote administration of an inside host to anyone",
+   "advice": "SSH, Telnet, Windows file sharing, Remote Desktop or VNC on a host inside is reachable from any address. Limit the source of the forward to the addresses that need it, or use a VPN."
+  },
+  {
+   "id": "N4",
+   "group": "nat",
+   "severity": "info",
+   "enabled": true,
+   "link": "/ui/firewall/one_to_one",
+   "link_ref": "",
+   "title": "A whole host is mapped one-to-one on an outside interface",
+   "advice": "Every port of the host inside is reachable through its outside address, as far as the rules on that interface let it. Check that they pass only what the host serves."
+  },
+  {
+   "id": "M1",
+   "group": "admin",
+   "severity": "high",
+   "enabled": true,
+   "link": "/system_advanced_firewall.php",
+   "link_ref": "",
+   "title": "The anti-lockout rule opens the web GUI and SSH on an outside interface",
+   "advice": "OPNsense puts the anti-lockout rule on the first interface - LAN, then OPT1 and the next, then WAN - and here that interface faces outside: the web GUI and SSH are open to everyone there, before any rule of yours. Assign an inside interface, or turn the anti-lockout rule off and allow the managing addresses with a rule."
+  },
+  {
+   "id": "M2",
+   "group": "admin",
+   "severity": "medium",
+   "enabled": true,
+   "link": "/system_advanced_admin.php",
+   "link_ref": "",
+   "title": "The web GUI is served over plain HTTP",
+   "advice": "Passwords and sessions cross the network unencrypted. Choose HTTPS."
+  },
+  {
+   "id": "M3",
+   "group": "admin",
+   "severity": "low",
+   "enabled": true,
+   "link": "/system_advanced_admin.php",
+   "link_ref": "",
+   "title": "The web GUI listens on every interface",
+   "advice": "It answers on the interfaces that face outside too, as far as the rules let traffic through. Choose the inside interfaces it should listen on."
+  },
+  {
+   "id": "M4",
+   "group": "admin",
+   "severity": "low",
+   "enabled": true,
+   "link": "/system_advanced_admin.php",
+   "link_ref": "",
+   "title": "A protection of the web GUI is turned off",
+   "advice": "The DNS rebind check or the HTTP_REFERER enforcement is off, which lets a page of another site reach the web GUI through the browser of someone logged in to it. Turn both on."
+  },
+  {
+   "id": "M5",
+   "group": "admin",
+   "severity": "medium",
+   "enabled": true,
+   "link": "/system_advanced_admin.php",
+   "link_ref": "",
+   "title": "SSH lets root log in",
+   "advice": "Log in over SSH as an administrator of your own, and turn root's login off."
+  },
+  {
+   "id": "M6",
+   "group": "admin",
+   "severity": "medium",
+   "enabled": true,
+   "link": "/system_advanced_admin.php",
+   "link_ref": "",
+   "title": "SSH takes passwords",
+   "advice": "A password can be guessed and a key cannot. Give each user who needs SSH a key, then turn password login over SSH off."
+  },
+  {
+   "id": "M7",
+   "group": "admin",
+   "severity": "low",
+   "enabled": true,
+   "link": "/system_advanced_admin.php",
+   "link_ref": "",
+   "title": "SSH listens on every interface",
+   "advice": "It answers on the interfaces that face outside too, as far as the rules let traffic through. Choose the inside interfaces it should listen on."
+  },
+  {
+   "id": "M8",
+   "group": "admin",
+   "severity": "low",
+   "enabled": true,
+   "link": "/system_advanced_admin.php",
+   "link_ref": "",
+   "title": "The console menu has no password",
+   "advice": "Anyone at the console or its serial port gets the menu, and a shell and a factory reset with it. Turn on the password protection of the console menu."
+  },
+  {
+   "id": "U1",
+   "group": "users",
+   "severity": "high",
+   "enabled": true,
+   "link": "/ui/auth/user",
+   "link_ref": "",
+   "title": "A user still has the factory password",
+   "advice": "It is the password OPNsense is installed with, known to everyone. Change it now."
+  },
+  {
+   "id": "U2",
+   "group": "users",
+   "severity": "medium",
+   "enabled": true,
+   "link": "/ui/auth/user",
+   "link_ref": "",
+   "title": "A password is kept in an old kind of hash",
+   "advice": "It is neither bcrypt nor SHA-512 crypt, the two OPNsense makes today. Set the password again."
+  },
+  {
+   "id": "U3",
+   "group": "users",
+   "severity": "low",
+   "enabled": true,
+   "link": "/system_authservers.php",
+   "link_ref": "",
+   "title": "No password policy is in force",
+   "advice": "Any password is taken, however short. Turn on the policy of the Local Database server and give it a minimum length."
+  },
+  {
+   "id": "U4",
+   "group": "users",
+   "severity": "medium",
+   "enabled": true,
+   "link": "/ui/auth/user",
+   "link_ref": "",
+   "title": "An administrator logs in without a second factor",
+   "advice": "A password alone guards full access. Give the user a TOTP seed, and log in to the web GUI through a TOTP server of System: Access: Servers."
+  },
+  {
+   "id": "U5",
+   "group": "users",
+   "severity": "low",
+   "enabled": true,
+   "link": "/ui/auth/user",
+   "link_ref": "",
+   "title": "A user of SSH has no key while SSH takes passwords",
+   "advice": "The user logs in over SSH with a password alone. Give the user a key, then turn password login over SSH off."
+  },
+  {
+   "id": "U6",
+   "group": "users",
+   "severity": "medium",
+   "enabled": true,
+   "link": "/ui/auth/user",
+   "link_ref": "",
+   "title": "A user has a weak SSH key",
+   "advice": "A DSA key, or an RSA key of fewer than 2048 bits, can be broken. Replace it with an Ed25519 key, or an RSA key of 3072 bits or more."
+  },
+  {
+   "id": "U7",
+   "group": "users",
+   "severity": "info",
+   "enabled": true,
+   "link": "/ui/auth/user",
+   "link_ref": "",
+   "title": "A password has not been changed for a long time",
+   "advice": "It is older than the age Settings gives. Set a new one."
+  },
+  {
+   "id": "U8",
+   "group": "users",
+   "severity": "low",
+   "enabled": true,
+   "link": "/ui/auth/user",
+   "link_ref": "",
+   "title": "API keys belong to root or to a user who is disabled or expired",
+   "advice": "A key of root's has every right, and a key of an account no longer in use is easily forgotten. Remove these keys, and give the program that needs one a user of its own, with only the rights it needs."
+  },
+  {
+   "id": "X1",
+   "group": "xgs",
+   "severity": "medium",
+   "enabled": true,
+   "link": "/ui/xgs/settings",
+   "link_ref": "",
+   "title": "The Intrusion Detection sees only how connections start",
+   "advice": "In IDS mode, or in IPS mode without Inspect, then hardware, Suricata sees how each connection starts and nothing after the coprocessor takes it over. Inspect, then hardware in XGS: Settings, with the Intrusion Detection in IPS mode, has each connection inspected before it goes into hardware."
+  },
+  {
+   "id": "X2",
+   "group": "xgs",
+   "severity": "info",
+   "enabled": true,
+   "link": "/ui/xgs/settings",
+   "link_ref": "",
+   "title": "Traffic carried in hardware is not counted in pf",
+   "advice": "A connection the coprocessor forwards stops adding to its pf states and to the rule that passed it. Turn on Count hardware traffic in pf in XGS: Settings."
+  }
+ ]
+}
