@@ -1,6 +1,6 @@
 # Working on this
 
-A plugin, planned: A checklist run against the firewall's configuration - rules, NAT, administration, passwords - with a score and a link to the page that fixes each finding.
+A plugin, written, not released: a checklist run against the firewall's configuration, read only - rules, NAT, administration, users and passwords, and os-xgs-npu's settings where it is installed - with a score and a link to the page that fixes each finding. Its first part is the audit and its page; the services of other plugins come later.
 
 It is one part of the [os-xgs-npu](https://github.com/AbdelmonemAwad/os-xgs-npu) project, and works the same way.
 

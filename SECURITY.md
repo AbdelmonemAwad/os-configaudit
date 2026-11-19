@@ -21,5 +21,5 @@ with no backports.
 
 ## Worth knowing before you report
 
-- A class that lets one host starve the others, or that the page shows other than it is applied, is a problem - report it here.
+- The audit writing the configuration, a password hash, a key or a secret in anything it shows, keeps or logs, or a finding's object shown to a user who may not open the page that fixes it, is a problem - report it here.
 - **Never send a configuration backup.** It holds keys and passwords.
