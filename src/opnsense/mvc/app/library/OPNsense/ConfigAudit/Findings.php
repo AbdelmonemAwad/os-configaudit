@@ -12,7 +12,8 @@ namespace OPNsense\ConfigAudit;
  * user asking. The findings are a map of the firewall's weak points, so a finding's object - a rule's
  * uuid, an interface, a user's name - and its link are given only to a user who may open the page
  * that fixes it (settled point 7); the finding itself, its check and its severity, are given to every
- * user of the page. The cards get counts and no object at all.
+ * user of the page. The cards get counts and no finding's object; the line under them names an
+ * interface facing outside only to a user who may open its page, as R4's object is named.
  *
  * Nothing from the answer is passed on as it came: each field is checked for its form, and a link
  * must be one of OPNsense's own pages, so nothing in it can reach the page as markup.
@@ -99,9 +100,13 @@ class Findings
     }
 
     /**
-     * What the cards and the quiet lines show: the score, counts, when, the notes - no object
+     * What the cards and the quiet lines show: the score, counts, when, the notes - no finding's
+     * object. Of the interfaces facing outside, the line under the cards names only those whose own
+     * page the user may open, as R4's object is shown, and counts the rest.
+     * @param array $answer audit.py's answer
+     * @param callable $mayOpen function (string $url): bool - ACL::isPageAccessible for the user
      */
-    public static function summary($answer)
+    public static function summary($answer, $mayOpen)
     {
         if (!is_array($answer) || !in_array($answer['status'] ?? '', ['ok', 'none'], true)) {
             return ['status' => 'error'];
@@ -124,11 +129,12 @@ class Findings
                 $notes[] = ['code' => (string)$note['code'], 'count' => (int)($note['count'] ?? 0)];
             }
         }
-        $keys = function ($list) {
-            return array_values(array_filter(array_map('strval', (array)$list), function ($key) {
-                return preg_match('/^[a-z][a-z0-9_]{0,31}$/', $key) === 1;
-            }));
-        };
+        $outside = array_values(array_filter(array_map('strval', (array)($answer['outside'] ?? [])), function ($key) {
+            return preg_match('/^[a-z][a-z0-9_]{0,31}$/', $key) === 1;
+        }));
+        $shown = array_values(array_filter($outside, function ($key) use ($mayOpen) {
+            return $mayOpen('/interfaces.php?if=' . $key);
+        }));
         return $out + [
             'time' => (int)($answer['time'] ?? 0),
             'seconds' => (float)($answer['seconds'] ?? 0),
@@ -137,8 +143,8 @@ class Findings
             'counts' => $counts,
             'accepted' => (int)($answer['accepted'] ?? 0),
             'users' => (int)($answer['users'] ?? 0),
-            'outside' => $keys($answer['outside'] ?? []),
-            'added' => $keys($answer['added'] ?? []),
+            'outside' => $shown,
+            'outside_hidden' => count($outside) - count($shown),
             'notes' => $notes,
         ];
     }

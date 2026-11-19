@@ -1,4 +1,5 @@
 [
+ "%s hidden",
  "15 points each",
  "A DSA key, or an RSA key of fewer than 2048 bits, can be broken. Replace it with an Ed25519 key, or an RSA key of 3072 bits or more.",
  "A check's number, such as R1.",

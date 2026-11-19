@@ -11,8 +11,9 @@
  *
  * What is checked: the four cards before a reading, before any run, after one with a high finding,
  * with medium and low only, clean, and when the answer cannot be read; the interfaces facing outside
- * and what could not be checked, said under them; the line about os-xgs-npu; the grids' formatters -
- * a finding's texts from the map, its object, a hidden one, a count, a link made only of what the API
+ * (those hidden from the user counted) and what could not be checked, said under them; the line about
+ * os-xgs-npu; the grids' formatters - a finding's texts from the map, its object, a hidden one, a
+ * count, a link made only of what the API
  * gave and every value written as text, so markup in one is shown and never run; Accept, asked
  * first, then sent with the finding's check and object as they are, and not offered on a finding
  * whose object is hidden; no Copy on the accepted findings; Run.
@@ -311,7 +312,7 @@ check('before any run: the note to run it shown; without os-xgs-npu said', [elem
 
 const run = {
     status: 'ok', nightly: false, xgs: true, time: 1795000000, seconds: 0.21, trigger: 'now', score: 79,
-    counts: {high: 1, medium: 1, low: 1, info: 2}, accepted: 1, users: 1, outside: ['wan', 'opt2'], added: ['opt2'],
+    counts: {high: 1, medium: 1, low: 1, info: 2}, accepted: 1, users: 1, outside: ['wan', 'opt2'], outside_hidden: 0,
     notes: [{code: 'php', count: 0}, {code: 'verify_limit', count: 400}, {code: 'unknown', count: 0}]
 };
 status(run);
@@ -327,6 +328,12 @@ check('what could not be checked, said; a note not known left out', element('ca-
         'The factory password was checked for the first 400 users only.']);
 check('with os-xgs-npu: said', [element('ca-xgs').shown, element('ca-alone').shown, element('ca-none').shown],
     [true, false, false]);
+status(Object.assign({}, run, {outside: ['wan'], outside_hidden: 1}));
+check('an interface facing outside whose page the user may not open: counted, not named', element('ca-outside').text,
+    'Interfaces facing outside: wan, ' + (1).toLocaleString() + ' hidden.');
+status(Object.assign({}, run, {outside: [], outside_hidden: 2}));
+check('every interface facing outside hidden: counted, not "none"', element('ca-outside').text,
+    'Interfaces facing outside: ' + (2).toLocaleString() + ' hidden.');
 status(Object.assign({}, run, {score: 94, counts: {high: 0, medium: 1, low: 1, info: 0}, notes: []}));
 check('medium and low only: the score amber, High green', cards().map(c => c.cls), ['warn', 'ok', 'warn', '']);
 status(Object.assign({}, run, {score: 100, counts: {high: 0, medium: 0, low: 0, info: 1}, outside: []}));

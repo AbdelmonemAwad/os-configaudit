@@ -176,8 +176,13 @@
                 "{{ lang._('Low') }}" + ' ' + count(c.low) + ' · ' + "{{ lang._('Info') }}" + ' ' + count(c.info)));
             $cards.append(card('', 'fa-clock-o', "{{ lang._('Last run') }}", when(data.time),
                 Number(data.seconds || 0).toLocaleString() + ' s · ' + nightly));
+            /* the interfaces facing outside: by name where the user may open their pages, the rest counted */
+            const outside = (data.outside || []).slice();
+            if (data.outside_hidden) {
+                outside.push(plain("{{ lang._('%s hidden') }}").replace('%s', count(data.outside_hidden)));
+            }
             $('#ca-outside').text(plain("{{ lang._('Interfaces facing outside:') }}") + ' ' +
-                ((data.outside || []).length ? data.outside.join(', ') : plain("{{ lang._('none') }}")) + '.');
+                (outside.length ? outside.join(', ') : plain("{{ lang._('none') }}")) + '.');
             $.each(data.notes || [], function (i, note) {
                 if (note_text[note.code]) {
                     $('#ca-notes').append($('<div class="text-warning"/>').text(plain(note_text[note.code]).replace('%s', count(note.count))));

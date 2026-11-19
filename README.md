@@ -43,7 +43,9 @@ page:
   means and what to do;
 - **who sees what** - the page has a privilege of its own, *System: Configuration Audit*; and a
   finding's object and link are shown only to a user who may open the page that fixes it, by OPNsense's
-  own `ACL::isPageAccessible()` - the findings are a map of the firewall's weak points;
+  own `ACL::isPageAccessible()` - the findings are a map of the firewall's weak points. The line under
+  the cards names an interface facing outside the same way, only to a user who may open its page, and
+  counts the rest;
 - **findings accepted** - Accept on a finding made on purpose (SSH on a management network, say) takes it
   out of the score and the cards and lists it under Accepted, with a description; deleting the row counts
   it again;

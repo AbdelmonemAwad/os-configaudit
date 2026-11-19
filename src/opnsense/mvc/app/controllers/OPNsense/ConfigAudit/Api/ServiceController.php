@@ -40,11 +40,12 @@ class ServiceController extends ApiControllerBase
     }
 
     /**
-     * the cards: the score, the counts, when it ran, what could not be checked
+     * the cards: the score, the counts, when it ran, what could not be checked; the interfaces facing
+     * outside only where the user may open their pages
      */
     public function statusAction()
     {
-        return Findings::summary($this->ask('last'));
+        return Findings::summary($this->ask('last'), $this->mayOpen());
     }
 
     /**
@@ -68,6 +69,6 @@ class ServiceController extends ApiControllerBase
         if (!$this->request->isPost()) {
             return ['status' => 'failed'];
         }
-        return Findings::summary($this->ask('run'));
+        return Findings::summary($this->ask('run'), $this->mayOpen());
     }
 }

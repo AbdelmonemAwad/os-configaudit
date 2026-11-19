@@ -11,7 +11,8 @@
  * they were given - configd (Backend), the plugin's model, and ACL, whose isPageAccessible() matches
  * a URL against a user's patterns with OPNsense 26.7's own urlMatch().
  *
- * What is checked: the cards get counts and no object; a finding's object and link go only to a user
+ * What is checked: the cards get counts and no finding's object, and an interface facing
+ * outside only where its page is open to the user; a finding's object and link go only to a user
  * who may open the page that fixes it, and a link that is not one of OPNsense's pages to nobody; an
  * answer that cannot be read is said; Run only by POST; Settings hands out and takes its general
  * section alone; Accept takes an open finding of the last run that the user may see, once, and
@@ -271,6 +272,7 @@ namespace {
     ACL::$patterns = [
         'root' => ['*'],
         'operator' => ['ui/configaudit/*', 'api/configaudit/*', 'ui/firewall/*', 'system_advanced_admin.php*'],
+        'wanonly' => ['ui/configaudit/*', 'api/configaudit/*', 'interfaces.php?if=wan'],
     ];
     $all = function ($url) {
         return true;
@@ -280,9 +282,17 @@ namespace {
     Backend::$answers = ['configaudit last' => json_encode($answer)];
     $cards = (new ServiceController())->statusAction();
     check($cards['score'] === 79 && $cards['counts'] === ['high' => 2, 'medium' => 0, 'low' => 1, 'info' => 0] &&
-        $cards['accepted'] === 1 && $cards['outside'] === ['wan', 'opt2'] && $cards['added'] === ['opt2'] &&
-        $cards['xgs'] === true && $cards['nightly'] === true && $cards['time'] === 1795000000,
+        $cards['accepted'] === 1 && $cards['outside'] === ['wan', 'opt2'] && $cards['outside_hidden'] === 0 &&
+        !isset($cards['added']) && $cards['xgs'] === true && $cards['nightly'] === true && $cards['time'] === 1795000000,
         'status: the score, the counts, when, the interfaces outside - the cards\' reading');
+    foreach (['operator' => [[], 2], 'wanonly' => [['wan'], 1]] as $user => [$named, $hidden]) {
+        $controller = new ServiceController();
+        $controller->user = $user;
+        $cards = $controller->statusAction();
+        check($cards['outside'] === $named && $cards['outside_hidden'] === $hidden && $cards['score'] === 79 &&
+            strpos(json_encode($cards), 'opt2') === false,
+            "status, $user: an interface facing outside named only where its page is open to the user, the rest counted");
+    }
     check($cards['notes'] === [['code' => 'xgs_status', 'count' => 0]], 'status: the notes in their form, nothing else');
     check(strpos(json_encode($cards), 'root') === false && strpos(json_encode($cards), R1) === false &&
         !isset($cards['findings']), 'status: no object of any finding in the cards');
@@ -299,7 +309,8 @@ namespace {
     $odd['outside'] = ['wan', '<script>', 'opt 2'];
     Backend::$answers = ['configaudit last' => json_encode($odd)];
     $cards = (new ServiceController())->statusAction();
-    check($cards['score'] === 100 && $cards['outside'] === ['wan'], 'status: a score kept within 0-100, interface keys checked');
+    check($cards['score'] === 100 && $cards['outside'] === ['wan'] && $cards['outside_hidden'] === 0,
+        'status: a score kept within 0-100, interface keys checked');
 
     /* the Findings tab */
     Backend::$answers = ['configaudit last' => json_encode($answer)];
