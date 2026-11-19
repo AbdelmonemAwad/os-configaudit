@@ -32,7 +32,7 @@ rm -f /var/lib/php/tmp/opnsense_menu_cache.xml /tmp/opnsense_menu_cache.xml
 find /var/lib/php/cache -maxdepth 1 -iname '*_views_opnsense_configaudit_*' -delete 2> /dev/null || true
 
 # Nor what Python compiles beside a script it imports, which would keep the scripts' directory; nor
-# the last result, the notice's file and the lock in /var/db; nor what the self-update keeps. The
+# the last result, the notice's file and the locks in /var/db; nor what the self-update keeps. The
 # plugin's own directories go once empty: pkg removes the files it laid down, and not every directory.
 rm -rf /usr/local/opnsense/scripts/configaudit/__pycache__ /var/db/os-configaudit /usr/local/share/os-configaudit
 for d in /usr/local/opnsense/scripts/configaudit /usr/local/opnsense/mvc/app/library/OPNsense/ConfigAudit \

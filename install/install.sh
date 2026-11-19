@@ -44,7 +44,7 @@ chmod 644 /usr/local/etc/cron.d/configaudit /usr/local/opnsense/service/conf/act
 # not. place-menu.sh writes the menu file and says which it chose: "xgs" or "own".
 WHERE=$(/usr/local/opnsense/scripts/configaudit/place-menu.sh)
 
-# the last result, the notice's file and the lock: root's alone
+# the last result, the notice's file and the locks: root's alone
 install -d -o root -g wheel -m 0750 /var/db/os-configaudit
 install -d -m 0755 /usr/local/share/os-configaudit
 

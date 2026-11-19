@@ -5,7 +5,7 @@
 #
 # Remove the Configuration Audit plugin: its files, its notice in OPNsense's status, its nightly run,
 # its place in the menu, the page as PHP compiled it, and its state in /var/db/os-configaudit - the
-# last result, the notice's file, the lock. Nothing of it runs between its runs, so there is nothing to
+# last result, the notice's file, the locks. Nothing of it runs between its runs, so there is nothing to
 # stop first. Kept: the settings in config.xml, as every OPNsense plugin keeps them.
 
 # the nightly run, the actions and the notice, then everything else src/ lays down

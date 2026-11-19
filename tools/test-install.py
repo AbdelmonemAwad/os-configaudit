@@ -236,6 +236,7 @@ with tempfile.TemporaryDirectory() as tmp:
     box.write(box.fake + STATE + '/last.json', '{}')
     box.write(box.fake + STATE + '/notice.json', '{}')
     box.write(box.fake + STATE + '/lock', '')
+    box.write(box.fake + STATE + '/run.lock', '')
     os.makedirs(box.fake + '/usr/local/opnsense/scripts/configaudit/__pycache__', exist_ok=True)
     box.forget()
     rc, out = box.run('install/uninstall.sh')

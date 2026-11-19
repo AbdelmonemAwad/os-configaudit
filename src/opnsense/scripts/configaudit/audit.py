@@ -755,11 +755,16 @@ def write_json(name, data):
 
 
 class Lock:
-    """One writer of the plugin's state at a time: a run, a reading after an acceptance, the X."""
+    """One holder at a time. 'lock': the plugin's state, read and written whole under it - by a run's
+    keeping of its result, a reading (which may take accepted findings out of the notice), the X.
+    'run.lock': a whole run, so that runs follow one another."""
+
+    def __init__(self, name='lock'):
+        self.name = name
 
     def __enter__(self):
         os.makedirs(STATE, mode=0o750, exist_ok=True)
-        self.handle = open(state('lock'), 'a')
+        self.handle = open(state(self.name), 'a')
         if fcntl is not None:
             fcntl.flock(self.handle.fileno(), fcntl.LOCK_EX)
         return self
@@ -787,6 +792,18 @@ def log(message):
 # --- the commands ---------------------------------------------------------------------------------
 
 def run(config, nightly=False, keep=True):
+    """The checks run. One that keeps its result waits for a run already going (the 03:30 run, Run
+    now in another tab, Settings' Apply) to end, and then reads config.xml itself: runs follow one
+    another, each reading the configuration after the one before it has kept what it found, so an
+    older reading never replaces a newer one, and no two run their bcrypts at once. A run on a copy
+    (keep=False) keeps nothing and waits for nothing."""
+    if not keep:
+        return checked(config, nightly, False)
+    with Lock('run.lock'):
+        return checked(config, nightly, True)
+
+
+def checked(config, nightly, keep):
     checks = load_checks()
     started = time.monotonic()
     now = time.time()
@@ -829,13 +846,20 @@ def current(config, checks):
 
 
 def last(config):
+    """The last result as the page shows it, the findings accepted as Settings has them now; and
+    the notice's file without the findings accepted since. The result is read, and the notice's file
+    written from it, under the state's lock: a result a run keeps in between is the one read, and a
+    new high finding it raised is never dropped by a reading taken before it. Before any run, nothing
+    is made."""
     checks = load_checks()
     conf = current(config, checks)
-    result = read_json('last.json')
-    if not result:
+    if not read_json('last.json'):
         return {'status': 'none', 'nightly': conf['nightly'], 'xgs': os.path.isfile(XGS_MODEL)}
-    shown = view(result, checks, conf)
     with Lock():
+        result = read_json('last.json')
+        if not result:
+            return {'status': 'none', 'nightly': conf['nightly'], 'xgs': os.path.isfile(XGS_MODEL)}
+        shown = view(result, checks, conf)
         pending = (read_json('notice.json') or {}).get('pending', [])
         notice(pending, open_high(shown), result.get('time'))
     return shown

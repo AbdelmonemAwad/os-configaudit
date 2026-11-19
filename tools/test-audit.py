@@ -18,6 +18,7 @@ audit says or keeps.
     python3 tools/test-audit.py     (Linux or FreeBSD: fcntl and syslog; PHP for the factory password)"""
 import base64
 import copy
+import fcntl
 import importlib.util
 import json
 import os
@@ -26,6 +27,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import xml.etree.ElementTree as ET
 
@@ -815,6 +817,50 @@ check('the nightly run, turned off in Settings: skipped, nothing kept', (audit.r
       open(audit.state('last.json'), 'rb').read() == kept_last), ({'status': 'skipped', 'nightly': False}, True))
 write(faulty(nightly='1'), 'live.xml')
 check('the nightly run, on: run, and said so', audit.run(path, nightly=True)['trigger'], 'nightly')
+
+# A page's reading and a run at the same moment: the run keeps a result with a new high finding just
+# after the reading has looked at last.json. The reading must take the run's result, not drop its notice.
+write(fixture(), 'live.xml')
+audit.run(path)
+audit.seen(path)
+write(faulty(), 'live.xml')
+kept_read = audit.read_json
+injected = []
+
+
+def read_then_run(name):
+    found = kept_read(name)
+    if name == 'last.json' and not injected:
+        injected.append(True)
+        audit.run(path)
+    return found
+
+
+audit.read_json = read_then_run
+try:
+    shown = audit.last(path)
+finally:
+    audit.read_json = kept_read
+notice = audit.read_json('notice.json')
+check('a run kept while a reading looked at last.json: the reading shows it, and its new high finding stays raised',
+      (bool(injected), [f['check'] for f in shown['findings']], notice['pending'], notice['unseen']),
+      (True, ['R1', 'U4', 'M3'], ['R1:' + R1], 1))
+
+# Runs follow one another: one asked while another is going waits for it, then reads config.xml itself.
+going = open(audit.state('run.lock'), 'a')
+fcntl.flock(going.fileno(), fcntl.LOCK_EX)
+write(faulty(extra=lambda r: rule(r, R2, protocol='TCP', destination_net='(self)', destination_port='443')), 'live.xml')
+answers = []
+waiting = threading.Thread(target=lambda: answers.append(audit.run(path)), daemon=True)
+waiting.start()
+waiting.join(1.5)
+still = (waiting.is_alive(), list(answers), 'R2' in json.dumps(audit.read_json('last.json')))
+fcntl.flock(going.fileno(), fcntl.LOCK_UN)
+going.close()
+waiting.join(60)
+check('a run asked while another is going: waits for it, then runs on the configuration as it is then',
+      (still, not waiting.is_alive(), [f['check'] for f in answers[0]['findings']] if answers else None),
+      ((True, [], False), True, ['R1', 'R2', 'U4', 'M3']))
 
 # --- nothing secret, anywhere -----------------------------------------------------------------------
 
