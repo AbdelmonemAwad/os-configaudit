@@ -452,7 +452,10 @@ def check_rules(ctx, find):
     legacy = len(ctx.root.findall('filter/rule'))
     if legacy:
         find('R3', '', count=legacy)
-    for key in sorted(ctx.outside, key=natural):
+    # On the interfaces that face a provider - by their address type or gateway - and not on those
+    # Settings adds: a VPN's peers, or the hosts of a network added there, often have private addresses,
+    # which Block private networks would cut off.
+    for key in sorted(ctx.found, key=natural):
         interface = ctx.interfaces[key]
         if filled(interface, 'virtual'):
             continue

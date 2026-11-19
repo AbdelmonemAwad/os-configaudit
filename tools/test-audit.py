@@ -352,6 +352,19 @@ check('R4: the interface\'s own page', shown['findings'][0]['link'], '/interface
 planted('R4: block private networks written empty is off, as OPNsense reads it',
         lambda r: setattr(r.find('interfaces/wan/blockpriv'), 'text', ''), [('R4', 'wan')])
 
+
+def added_in_settings(*keys):
+    def mutate(r):
+        sub(node(r, 'OPNsense/ConfigAudit/general'), 'outside', ','.join(keys))
+    return mutate
+
+
+# An interface Settings adds - a VPN, say - is outside to every check but R4: its peers' or hosts'
+# private addresses are what Block private networks would cut off.
+planted('not R4: an interface added in Settings, blocking neither', added_in_settings('opt1'), [])
+planted('R1: on an interface added in Settings, as on any outside one',
+        lambda r: (added_in_settings('opt1')(r), rule(r, R1, interface='opt1')), [('R1', R1)])
+
 N = '33333333-3333-4333-8333-333333333333'
 
 

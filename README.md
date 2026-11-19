@@ -66,14 +66,14 @@ line, where `ps` would show them - and come back as `factory` or `not`. The resu
 Phase 0's list (`exec-new-p0/os-configaudit-p0.md`, settled 2026-11-17 and run on two appliances on
 2026-11-18). An interface **faces outside** when it is enabled and takes its address from a provider -
 DHCP, PPP, PPPoE, PPTP, L2TP; DHCPv6, SLAAC, PPPoEv6, 6rd, 6to4 - or has a gateway set; Settings adds
-others. Weights: H 15, M 5, L 1, I 0.
+others, which every check but R4 counts. Weights: H 15, M 5, L 1, I 0.
 
 | id | finding | weight | page |
 |---|---|---|---|
 | R1 | a pass rule from anywhere to anything, every port, on an outside interface (a floating one, a group holding one, "every interface but" included) | H | the rule, by its uuid (`/ui/firewall/filter#search=uuid`) |
 | R2 | a rule from anywhere, on an outside interface, to the firewall itself on the web GUI's or SSH's port: to This Firewall or one of its addresses, or to a destination holding its address on that interface - any, an alias of everything, the interface's network - where the web GUI or SSH listens | H | the rule |
 | R3 | rules of the old kind still in the configuration, counted | I | `/ui/firewall/migration` |
-| R4 | an outside interface without Block private networks or Block bogon networks | L | the interface |
+| R4 | an interface facing outside by its address type or gateway - not one added in Settings, whose VPN peers or hosts often have private addresses - without Block private networks or Block bogon networks | L | the interface |
 | N1 | a port forward from an outside interface to the firewall's own web GUI or SSH | H | the forward, in Destination NAT |
 | N2 | a port forward whose filter rule is Pass - no rule is consulted | M | the same |
 | N3 | a port forward from anywhere to an inside host's SSH, Telnet, Windows file sharing, Remote Desktop or VNC | M | the same |

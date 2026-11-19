@@ -60,7 +60,7 @@
    "link": "/interfaces.php",
    "link_ref": "/interfaces.php?if={ref}",
    "title": "An outside interface does not block private or bogon networks",
-   "advice": "Block private networks or Block bogon networks is off on this interface, so traffic from addresses that cannot come from the internet reaches the rules. Turn both on, unless the network above the interface is a private one."
+   "advice": "Block private networks or Block bogon networks is off on this interface, so traffic from addresses that cannot come from the internet reaches the rules. Turn both on, unless private addresses come in on it on purpose: from a provider whose own network is private, or through a VPN tunnel."
   },
   {
    "id": "N1",

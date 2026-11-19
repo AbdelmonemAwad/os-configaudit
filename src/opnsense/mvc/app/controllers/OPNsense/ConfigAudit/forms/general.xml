@@ -13,7 +13,7 @@
         <id>configaudit.general.outside</id>
         <label>Also facing outside</label>
         <type>select_multiple</type>
-        <help>Interfaces to check as facing outside, besides those that face outside already: an interface that takes its address from a provider - DHCP, PPPoE, PPP, PPTP, L2TP, DHCPv6, SLAAC, 6rd or 6to4 - or has a gateway set. Add a VPN, or a network whose hosts are not to be trusted.</help>
+        <help>Interfaces to check as facing outside, besides those that face outside already: an interface that takes its address from a provider - DHCP, PPPoE, PPP, PPTP, L2TP, DHCPv6, SLAAC, PPPoEv6, 6rd or 6to4 - or has a gateway set. Add a VPN, or a network whose hosts are not to be trusted. Every check counts them but the one of Block private and bogon networks: a VPN's peers and such a network's hosts often have private addresses.</help>
     </field>
     <field>
         <id>configaudit.general.password_age</id>
