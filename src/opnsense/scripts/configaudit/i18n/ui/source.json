@@ -96,7 +96,7 @@
  "The forward takes traffic arriving on an interface that faces outside to an address of the firewall itself, on the port of the web GUI or of SSH. Remove it, and manage the firewall through a VPN.",
  "The object of the finding, on one line.",
  "The rule passes any source to any destination, on every port and protocol, on an interface that faces outside. Narrow it to the hosts and ports it is for, or remove it.",
- "The rule passes traffic from any address, on an interface that faces outside, to the firewall itself on the port of the web GUI or of SSH. Allow only the addresses that manage it, or manage it through a VPN.",
+ "The rule passes traffic from any address, on an interface that faces outside, to the firewall itself on the port of the web GUI or of SSH: its destination is This Firewall, or holds the firewall's own address there - any, or the interface's network - where that service listens. Narrow the destination to the hosts the rule is for, and let only the addresses that manage the firewall reach it, or manage it through a VPN.",
  "The user logs in over SSH with a password alone. Give the user a key, then turn password login over SSH off.",
  "The web GUI is served over plain HTTP",
  "The web GUI listens on every interface",

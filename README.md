@@ -71,7 +71,7 @@ others. Weights: H 15, M 5, L 1, I 0.
 | id | finding | weight | page |
 |---|---|---|---|
 | R1 | a pass rule from anywhere to anything, every port, on an outside interface (a floating one, a group holding one, "every interface but" included) | H | the rule, by its uuid (`/ui/firewall/filter#search=uuid`) |
-| R2 | a rule from anywhere, on an outside interface, to the firewall itself on the web GUI's or SSH's port | H | the rule |
+| R2 | a rule from anywhere, on an outside interface, to the firewall itself on the web GUI's or SSH's port: to This Firewall or one of its addresses, or to a destination holding its address on that interface - any, an alias of everything, the interface's network - where the web GUI or SSH listens | H | the rule |
 | R3 | rules of the old kind still in the configuration, counted | I | `/ui/firewall/migration` |
 | R4 | an outside interface without Block private networks or Block bogon networks | L | the interface |
 | N1 | a port forward from an outside interface to the firewall's own web GUI or SSH | H | the forward, in Destination NAT |
@@ -118,6 +118,11 @@ Each flag is read as OPNsense reads it: `isset()` flags are on when present, emp
   whose interface OPNsense's own choice is reproduced for.
 - **Each rule alone.** R1 and R2 judge a rule by itself, not the rule set's order: a pass rule that a
   rule before it narrows is still found. Rules of the old kind are counted (R3), not judged.
+- **R2 and the firewall's other addresses.** A destination such as any holds the firewall's address on
+  every interface. R2 counts the one on the outside interface the rule is on, which traffic from outside
+  reaches with no route needed. The same rule also reaches the web GUI on an inside address - a LAN's
+  global IPv6 address, say - where that address is routed to the firewall; R2 says so only when the rule
+  names This Firewall or that address. A destination negated is not judged.
 - **Aliases one level deep.** Host, network and port aliases are opened once; URL tables, GeoIP and the
   like are not, and a rule naming one is not taken as open to everything - a finding missed rather than a
   false one.

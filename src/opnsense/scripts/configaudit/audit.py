@@ -274,7 +274,7 @@ def api_keys(user):
 
 class Context:
     """What several checks share: the interfaces, which face outside, the firewall's own addresses,
-    the aliases, the ports of the web GUI and SSH."""
+    the aliases, the ports of the web GUI and SSH and the interfaces they listen on."""
 
     def __init__(self, root, conf):
         self.root = root
@@ -285,37 +285,47 @@ class Context:
         for interface in (list(node) if node is not None else []):
             if len(interface) or (interface.text or '').strip():
                 self.interfaces[interface.tag] = interface
-        self.outside = set()
+        # found: facing outside by their address type or a gateway; added: by Settings
+        self.found = set()
         for key, interface in self.interfaces.items():
             if not present(interface, 'enable'):
                 continue
             gateways = [text(interface, tag) for tag in ('gateway', 'gatewayv6')]
             if text(interface, 'ipaddr') in DYNAMIC4 or text(interface, 'ipaddrv6') in DYNAMIC6 or \
                     any(g and g.lower() != 'none' for g in gateways):
-                self.outside.add(key)
+                self.found.add(key)
         self.added = [key for key in conf['outside'] if key in self.interfaces]
-        self.outside.update(self.added)
+        self.outside = self.found | set(self.added)
         self.groups = {}
         for group in root.findall('ifgroups/ifgroupentry'):
             if text(group, 'ifname'):
                 self.groups[text(group, 'ifname')] = set(items(text(group, 'members')))
+        # the firewall's own addresses, and those written down for each interface
         self.own = {'127.0.0.1', '::1'}
-        for interface in self.interfaces.values():
+        self.addresses = {key: set() for key in self.interfaces}
+        for key, interface in self.interfaces.items():
             for tag in ('ipaddr', 'ipaddrv6'):
                 found = address(text(interface, tag))
                 if found:
                     self.own.add(found)
+                    self.addresses[key].add(found)
         for vip in root.findall('virtualip/vip'):
             found = address(text(vip, 'subnet'))
             if found:
                 self.own.add(found)
+                if text(vip, 'interface') in self.addresses:
+                    self.addresses[text(vip, 'interface')].add(found)
         self.any_aliases = set()
+        self.net_aliases = {}
         self.port_aliases = {}
         for alias in root.findall('OPNsense/Firewall/Alias/aliases/alias'):
             name, kind = text(alias, 'name'), text(alias, 'type')
             content = items(text(alias, 'content'))
-            if kind in ('host', 'network', 'networkgroup') and ANY_NETWORKS & set(content):
-                self.any_aliases.add(name)
+            if kind in ('host', 'network', 'networkgroup'):
+                if ANY_NETWORKS & set(content):
+                    self.any_aliases.add(name)
+                else:
+                    self.net_aliases[name] = content
             elif kind == 'port':
                 self.port_aliases[name] = content
         protocol = text(self.webgui, 'protocol', 'https') or 'https'
@@ -324,20 +334,32 @@ class Context:
         self.ssh_on = present(self.ssh, 'enabled')
         self.ssh_port = number(text(self.ssh, 'port'), 22, 1, 65535)
         self.management = [(self.gui_port, self.gui_port)]
+        # each service's port and the interfaces it listens on: None for every one, as webgui.inc
+        # and openssh.inc bind every address when their interfaces are empty (!empty())
+        self.services = [(self.gui_port, self.listening(self.webgui))]
         if self.ssh_on:
             self.management.append((self.ssh_port, self.ssh_port))
+            self.services.append((self.ssh_port, self.listening(self.ssh)))
 
-    def faces_outside(self, names, inverted=False, floating=True):
-        """Whether a rule on these interfaces (groups opened) is on one that faces outside. No
-        interface is a floating rule's every interface; "every interface but" is the rest."""
+    @staticmethod
+    def listening(node):
+        return set(items(text(node, 'interfaces'))) if filled(node, 'interfaces') else None
+
+    def outside_of(self, names, inverted=False, floating=True):
+        """The interfaces facing outside that a rule on these interfaces (groups opened) takes
+        traffic on. No interface is a floating rule's every interface; "every interface but" is the
+        rest."""
         members = set()
         for name in names:
             members |= self.groups.get(name, {name})
         if inverted:
-            return bool(self.outside - members)
+            return self.outside - members
         if not names:
-            return floating and bool(self.outside)
-        return bool(members & self.outside)
+            return set(self.outside) if floating else set()
+        return members & self.outside
+
+    def faces_outside(self, names, inverted=False, floating=True):
+        return bool(self.outside_of(names, inverted, floating))
 
     def is_any(self, value, negated):
         if negated:
@@ -355,6 +377,43 @@ class Context:
                 return True
         return False
 
+    def addressed(self, value):
+        """The interfaces whose own address a destination holds: every one for any or an alias of
+        everything; an interface's for its network, as Rule.php writes "wan" - (igc0:network); and
+        for an address, a network, or a host or network alias of them (one level deep), each
+        interface with an address written down in it."""
+        held = set()
+        for part in items(value) or ['any']:
+            if part in ANY_NETWORKS or part in self.any_aliases:
+                return set(self.interfaces)
+            if part in self.interfaces:
+                held.add(part)
+                continue
+            for entry in self.net_aliases.get(part, [part]):
+                try:
+                    network = ipaddress.ip_network(entry, strict=False)
+                except ValueError:
+                    continue
+                held |= {key for key, owned in self.addresses.items()
+                         if any(ipaddress.ip_address(a) in network for a in owned)}
+        return held
+
+    def reaches_management(self, arriving, destination, negated, ports):
+        """Whether a pass rule from anywhere, taking TCP on these outside interfaces, reaches the web
+        GUI or SSH. Phase 0's R2: the destination This Firewall or one of the firewall's addresses,
+        on their port. Besides: a destination that holds the firewall's own address on one of these
+        interfaces - any, an alias of everything, the interface's network, or a network holding its
+        address - on the port of a service that listens there."""
+        if self.is_self(destination, negated):
+            return covers(ports, self.management)
+        if negated:
+            return False
+        held = self.addressed(destination) & arriving
+        if not held:
+            return False
+        return any(covers(ports, [(port, port)]) and (listening is None or bool(held & listening))
+                   for port, listening in self.services)
+
 
 # --- the checks ----------------------------------------------------------------------------------
 
@@ -362,7 +421,8 @@ def check_rules(ctx, find):
     for index, rule in enumerate(ctx.root.findall('OPNsense/Firewall/Filter/rules/rule'), 1):
         if text(rule, 'enabled', '1') != '1' or text(rule, 'action', 'pass') != 'pass':
             continue
-        if not ctx.faces_outside(items(text(rule, 'interface')), text(rule, 'interfacenot') == '1'):
+        arriving = ctx.outside_of(items(text(rule, 'interface')), text(rule, 'interfacenot') == '1')
+        if not arriving:
             continue
         if text(rule, 'direction', 'in') not in ('in', 'any'):
             continue
@@ -375,7 +435,7 @@ def check_rules(ctx, find):
         destination, negated = text(rule, 'destination_net', 'any'), text(rule, 'destination_not') == '1'
         if ctx.is_any(destination, negated) and not ports and protocol in TCP_UDP:
             find('R1', ref)
-        elif ctx.is_self(destination, negated) and protocol in TCP and covers(ports, ctx.management):
+        elif protocol in TCP and ctx.reaches_management(arriving, destination, negated, ports):
             find('R2', ref)
     legacy = len(ctx.root.findall('filter/rule'))
     if legacy:

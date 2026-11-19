@@ -273,6 +273,55 @@ planted('not R2: UDP to 443', lambda r: rule(r, R2, protocol='UDP', destination_
                                              destination_port='443'), [])
 
 
+# A destination wider than This Firewall holds the firewall's own address on the interface the rule
+# is on: "any" and the interface's network reach the web GUI or SSH wherever it listens there.
+def ssh_everywhere(r):
+    sub(r.find('system/ssh'), 'enabled', 'enabled')
+
+
+def wide(destination, port, setup=None, **fields):
+    def mutate(r):
+        if setup:
+            setup(r)
+        rule(r, R2, protocol='TCP', destination_net=destination, destination_port=port, **fields)
+    return mutate
+
+
+shown = planted('R2: any on 22, SSH listening on every interface', wide('any', '22', ssh_everywhere),
+                [('R2', R2), ('M7', '')])
+check('R2: any on 22 costs what This Firewall on 22 costs (15 and M7\'s 1)', shown['score'], 84)
+planted('R2: This Firewall on 22, SSH on every interface - the same score', wide('(self)', '22', ssh_everywhere),
+        [('R2', R2), ('M7', '')])
+planted('R2: wan\'s network on 22, SSH on every interface', wide('wan', '22', ssh_everywhere), [('R2', R2), ('M7', '')])
+planted('R2: any on 443, the web GUI on every interface',
+        wide('any', '443', lambda r: drop(r, 'system/webgui/interfaces')), [('R2', R2), ('M3', '')])
+planted('R2: an alias of everything on 443, the web GUI on lan and wan',
+        wide('EveryNet', '443', lambda r: setattr(r.find('system/webgui/interfaces'), 'text', 'lan,wan')),
+        [('R2', R2)])
+planted('R2: a floating rule to any on 443, the web GUI on every interface',
+        wide('any', '443', lambda r: drop(r, 'system/webgui/interfaces'), interface=''), [('R2', R2), ('M3', '')])
+
+
+def wan_static(r):
+    wan = r.find('interfaces/wan')
+    wan.find('ipaddr').text = '203.0.113.2'
+    sub(wan, 'subnet', '28')
+    sub(wan, 'gateway', 'WAN_GW')
+    ssh_everywhere(r)
+
+
+planted('R2: a network holding wan\'s own address, on 22, SSH on every interface', wide('203.0.113.0/28', '22', wan_static),
+        [('R2', R2), ('M7', '')])
+planted('not R2: any on 443, the web GUI on lan alone', wide('any', '443'), [])
+planted('not R2: any on 22, SSH on lan alone',
+        wide('any', '22', lambda r: (ssh_everywhere(r), sub(r.find('system/ssh'), 'interfaces', 'lan'))), [])
+planted('not R2: lan\'s network on 443 from wan, the web GUI on every interface - it holds no address of wan',
+        wide('lan', '443', lambda r: drop(r, 'system/webgui/interfaces')), [('M3', '')])
+planted('not R2: any on 22 with SSH off', wide('any', '22'), [])
+planted('not R2: a network that does not hold wan\'s address',
+        wide('198.51.100.0/24', '22', wan_static), [('M7', '')])
+
+
 def legacy(r):
     sub(sub(r.find('filter'), 'rule'), 'type', 'pass')
     sub(sub(r.find('filter'), 'rule'), 'type', 'block')
