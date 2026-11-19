@@ -728,6 +728,9 @@ bad = [c['id'] for c in CHECKS['checks']
        or not c['link'].startswith('/') or (c['link_ref'] and '{ref}' not in c['link_ref'])
        or not c['title'] or not c['advice'] or '\n' in c['title'] + c['advice'] or not c.get('enabled', True)]
 check('checks.json: each check in a group, weighed, linked, its texts on one line, on', bad, [])
+check('checks.json: R1\'s advice claims no more than R1 finds - every port, not every protocol (TCP alone '
+      'with no port is R1 too)', ('every port' in CHECKS['by_id']['R1']['advice'],
+                                  'protocol' in CHECKS['by_id']['R1']['advice']), (True, False))
 check('checks.json: a link of OPNsense\'s own pages for each', sorted({c['link'] for c in CHECKS['checks']}),
       sorted(['/ui/firewall/filter', '/ui/firewall/migration', '/interfaces.php', '/ui/firewall/d_nat',
               '/ui/firewall/one_to_one', '/system_advanced_firewall.php', '/system_advanced_admin.php',

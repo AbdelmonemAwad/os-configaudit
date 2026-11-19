@@ -30,7 +30,7 @@
    "link": "/ui/firewall/filter",
    "link_ref": "/ui/firewall/filter#search={ref}",
    "title": "A pass rule lets everything in from outside",
-   "advice": "The rule passes any source to any destination, on every port and protocol, on an interface that faces outside. Narrow it to the hosts and ports it is for, or remove it."
+   "advice": "The rule passes traffic from any source to any destination, on every port, on an interface that faces outside. Narrow it to the hosts and ports it is for, or remove it."
   },
   {
    "id": "R2",
