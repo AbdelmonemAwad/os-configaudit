@@ -386,7 +386,7 @@
             {{ lang._('The audit has not run yet: Run now, or wait for the nightly run.') }}
         </div>
         <div class="text-muted ca-note">
-            {{ lang._('Each finding names its check, the object it is about and the page of OPNsense that fixes it. The score is 100 less 15 points for each high finding, 5 for each medium and 1 for each low; information costs nothing, and an accepted finding is left out. The object is shown only where you may open that page. Passwords are judged by their hashes alone: whether one is still the factory password, the kind of hash, and when it was set - never by guessing.') }}
+            {{ lang._('Each finding names its check, the object it is about and the page of OPNsense that fixes it. The score is 100 less 15 points for each high finding, 5 for each medium and 1 for each low; information costs nothing, and an accepted finding is left out. The object is shown only where you may open that page. Passwords are judged by their hashes alone: whether one is still the factory password, the kind of hash, and when it was set; no other password is tried.') }}
         </div>
         <div class="ca-foot">
             <button id="runAct" class="btn btn-primary" type="button"><b>{{ lang._('Run now') }}</b> <i id="ca-run-progress"></i></button>
