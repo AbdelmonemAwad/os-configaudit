@@ -45,7 +45,11 @@ page:
   finding's object and link are shown only to a user who may open the page that fixes it, by OPNsense's
   own `ACL::isPageAccessible()` - the findings are a map of the firewall's weak points. The line under
   the cards names an interface facing outside the same way, only to a user who may open its page, and
-  counts the rest;
+  counts the rest. A finding itself - its check, severity and texts - goes to every user with the
+  page's privilege, as is settled for this plugin: a user who may not open System: Access: Users still
+  reads that an account has the factory password (U1), and on a firewall whose only account is root,
+  that names it. Give the privilege only to those trusted with the users' page, or change the password
+  first;
 - **findings accepted** - Accept on a finding made on purpose (SSH on a management network, say) takes it
   out of the score and the cards and lists it under Accepted, with a description; deleting the row counts
   it again;
@@ -156,39 +160,52 @@ Authentication), each tried in its order until one accepts.
 On 2026-11-19, from this branch, away from an appliance - the checks, run under Python 3.14, PHP 8.5 and
 node 24 (pyflakes under Python 3.11):
 
-- **the audit** - `tools/test-audit.py`, 140 checks on `tools/fixtures/config.xml`, a configuration in
+- **the audit** - `tools/test-audit.py`, 180 checks on `tools/fixtures/config.xml`, a configuration in
   OPNsense 26.7.9's shape made clean (every address a documentation one, every hash, seed and key made
   up): clean, no finding and a score of 100; then each fault planted in a copy, found once under its check
   with its object and link and nothing else found - every check, and the cases that must not be found
   (the same rule on lan, out rather than in, a block rule, a source given or negated, one port, ICMP,
   every interface but wan, 22 with SSH off, the web GUI moved, Register rule, a limited source, a web
   server, no redirect, SHA-512 crypt, a seeded administrator, an expired one, RSA of 2048 bits, Ed25519,
-  ECDSA, a password changed 100 days ago); which interfaces face outside; OPNsense's natural order;
-  ports, ranges, names and port aliases; RSA sizes from 1024 to 4096 bits; the factory password through
-  PHP with a hash made with a new salt; PHP missing or failing, and more users than the limit, said;
-  os-xgs-npu's status through a stand-in of `configctl`; the score, accepted findings, the nightly run
-  off; the notice raised once for a new high finding, cleared by its X, by an acceptance and by a fix, and
-  raised again when it comes back; the configuration file not changed by a byte or in its time; and
-  none of the 23 secret values, descriptions and addresses of a planted configuration, nor a hash's or a
-  key's mark, in the answer, the result, the notice's file or the log;
-- **the page's API** - `tools/test-mvc.php`, 38 checks with stand-ins of OPNsense's MVC and its ACL's own
-  `urlMatch()`: the cards with no object; a finding's object and link only for a user who may open its
-  page, and a link only when it is one of OPNsense's pages; Run only by POST; Settings handing out and
-  taking its general section alone; Accept taking an open finding of the last run the user may see,
-  once; an accepted finding's dialog editing its description, never its check or object;
+  ECDSA, a password changed 100 days ago); R2 for a destination of any, an alias of everything, wan's
+  network or a network holding wan's address where the web GUI or SSH listens on wan, and not where it
+  listens on lan alone or the destination holds no address of wan; a port written any, or 1 to 65535,
+  as every port; the web GUI's login list read in its order - the Local Database or an LDAP server
+  beside TOTP a password alone, TOTP and LDAP with TOTP alone a second factor, a name that is no server
+  skipped; SSH by wheel - root only with root's login on, an administrator only with a shell, no
+  administrator by the old groupname, system/ssh/group not read, TOTP alone asking SSH for the code
+  too; R4 left out on an interface Settings adds, every other check not; which interfaces face outside;
+  OPNsense's natural order; ports, ranges, names and port aliases; RSA sizes from 1024 to 4096 bits;
+  the factory password through PHP with a hash made with a new salt; PHP missing or failing, and more
+  users than the limit, said; os-xgs-npu's status through a stand-in of `configctl`; the score,
+  accepted findings, the nightly run off; the notice raised once for a new high finding, cleared by its
+  X, by an acceptance and by a fix, raised again when it comes back, and kept when a run keeps its
+  result in the middle of a page's reading; a run asked while another is going waiting for it, then
+  reading the configuration itself; a run on a copy making no state and logging nothing; the
+  configuration file not changed by a byte or in its time; and none of the 23 secret values,
+  descriptions and addresses of a planted configuration, nor a hash's or a key's mark, in the answer,
+  the result, the notice's file or the log;
+- **the page's API** - `tools/test-mvc.php`, 41 checks with stand-ins of OPNsense's MVC and its ACL's own
+  `urlMatch()`: the cards with no finding's object, and an interface facing outside named only where
+  its page is open to the user; a finding's object and link only for a user who may open its page, a
+  link only when it is a path on this firewall (not //another-host), and a finding left out whose object
+  has a quote, an angle bracket or a line break; Run only by POST; Settings handing out and taking its
+  general section alone; Accept taking an open finding of the last run the user may see, once; an
+  accepted finding's dialog editing its description, never its check or object;
 - **the notice** - `tools/test-status.php`, 9 checks: no notice without an unseen finding or without
   the plugin, the warning and its fixed sentence, the page it opens, its X;
-- **the page's script** - `tools/test-page.js`, 38 checks under node with a stand-in jQuery: the cards
-  before a reading, before any run, after one and when the answer cannot be read; the notes; every value
-  written as text, markup in one shown and never run; Accept asked first and not offered on a hidden
-  object; no Copy on the accepted findings; Run;
+- **the page's script** - `tools/test-page.js`, 40 checks under node with a stand-in jQuery: the cards
+  before a reading, before any run, after one and when the answer cannot be read; the interfaces facing
+  outside, those hidden from the user counted; the notes; every value written as text, markup in one
+  shown and never run; Accept asked first and not offered on a hidden object; no Copy on the accepted
+  findings; Run;
 - **the installation** - `tools/test-install.py`, 26 checks in a temporary root: every file laid down
   with its mode and taken away by the removal and by the package's, the menu at XGS 63 or under System,
   nothing copied with a syntax error, the compiled page thrown away and no other page's, nothing done by
   the package's removal in an upgrade;
 - **the self-update** - `tools/test-self-update.py`, 45 checks, as os-blocklists has it;
-- **the strings** - `tools/check-strings.py`: each of the 117 strings the GUI shows is in `source.json`;
-  24 have their Arabic in opnsense-arabic already, the other 93 wait for it there;
+- **the strings** - `tools/check-strings.py`: each of the 118 strings the GUI shows is in `source.json`;
+  24 have their Arabic in opnsense-arabic already, the other 94 wait for it there;
 - **the rest** - every installed file removed by the uninstaller (`tools/check-uninstall.sh`), the map of
   the checks' texts current (`tools/gen-data-strings.py --check`), `php -l`, `py_compile` and pyflakes,
   `sh -n`, `node --check`, XML and JSON, nothing private, no Arabic in the code, the copyright line, and
