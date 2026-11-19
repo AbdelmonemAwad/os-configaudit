@@ -335,6 +335,18 @@ namespace {
         array_column($grid['rows'], 'check') === ['R1', 'U1', 'M3', 'R2'],
         'Findings, a user who may open none of the pages: the findings, no object, no link');
     check(array_column(Findings::rows($answer, $all, true), 'check') === ['U4'], 'the accepted findings apart');
+    /* a link to another host, and objects not in the form the model keeps one in */
+    $odd = ['findings' => [
+        ['check' => 'M2', 'group' => 'admin', 'severity' => 'medium', 'points' => 5, 'ref' => '', 'link' => '//evil.example/x'],
+        ['check' => 'M4', 'group' => 'admin', 'severity' => 'low', 'points' => 1, 'ref' => '', 'link' => '/\\evil.example/x'],
+        ['check' => 'U2', 'group' => 'users', 'severity' => 'medium', 'points' => 5, 'ref' => 'a"b', 'link' => '/ui/auth/user'],
+        ['check' => 'U2', 'group' => 'users', 'severity' => 'medium', 'points' => 5, 'ref' => "a\nb", 'link' => '/ui/auth/user'],
+        ['check' => 'U2', 'group' => 'users', 'severity' => 'medium', 'points' => 5, 'ref' => 'x<y', 'link' => '/ui/auth/user'],
+        ['check' => 'U2', 'group' => 'users', 'severity' => 'medium', 'points' => 5, 'ref' => 'o.neil', 'link' => '/ui/auth/user'],
+    ]];
+    $rows = Findings::rows($odd, $all);
+    check(array_column($rows, 'check') === ['M2', 'M4', 'U2'] && array_column($rows, 'link') === ['', '', '/ui/auth/user'],
+        'a link written //host or /\\host - another host - given to nobody; a finding whose object has a quote, an angle bracket or a line break left out');
 
     /* Run */
     $controller = new ServiceController();

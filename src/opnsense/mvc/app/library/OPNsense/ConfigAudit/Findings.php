@@ -15,14 +15,18 @@ namespace OPNsense\ConfigAudit;
  * user of the page. The cards get counts and no finding's object; the line under them names an
  * interface facing outside only to a user who may open its page, as R4's object is named.
  *
- * Nothing from the answer is passed on as it came: each field is checked for its form, and a link
- * must be one of OPNsense's own pages, so nothing in it can reach the page as markup.
+ * Nothing from the answer is passed on as it came: each field is checked for its form - a finding
+ * whose object is not one line without quotes or angle brackets, as the model keeps an accepted
+ * one's, is left out - and a link must be a path on this firewall (not //another-host), so nothing in
+ * it can reach the page as markup or lead off it.
  */
 class Findings
 {
     const CHECK = '/^[A-Z][0-9]{1,2}$/';
     const GROUP = '/^[a-z]{1,16}$/';
-    const LINK = '/^\/[A-Za-z0-9_.\/?=#-]{1,200}$/';
+    const LINK = '/^\/(?!\/)[A-Za-z0-9_.\/?=#-]{1,200}$/';
+    /* a finding's object, in the form the model keeps it in for an accepted one (ConfigAudit.xml: ref) */
+    const REF = '/^[^\r\n<>"]{0,128}$/u';
     const SEVERITIES = ['high', 'medium', 'low', 'info'];
 
     /**
@@ -45,6 +49,9 @@ class Findings
                 continue;
             }
             $ref = (string)($found['ref'] ?? '');
+            if (!preg_match(self::REF, $ref)) {
+                continue;
+            }
             $link = self::link($found['link'] ?? '');
             $visible = $link !== '' && $mayOpen($link);
             $rows[] = [
