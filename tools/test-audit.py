@@ -17,9 +17,11 @@ audit says or keeps.
 
     python3 tools/test-audit.py     (Linux or FreeBSD: fcntl and syslog; PHP for the factory password)"""
 import base64
+import contextlib
 import copy
 import fcntl
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -905,9 +907,19 @@ with open(os.path.join(TMP, 'broken.xml'), 'w', encoding='utf-8') as handle:
 check('run --config on a configuration cut short: an error said, exit 0',
       command('run', '--config', os.path.join(TMP, 'broken.xml')), (0, {'status': 'error', 'error': 'config'}))
 rc, out = command('run', '--config', write(faulty(), 'copy.xml'))
-check('run --config on a copy: the findings, nothing kept', (rc, out['status'], out['score'],
-                                                              os.path.exists('/var/db/os-configaudit/last.json.new')),
-      (0, 'ok', 79, False))
+check('run --config on a copy, from the command line: its findings, exit 0', (rc, out.get('status'), out.get('score')),
+      (0, 'ok', 79))
+# The same command in this process, its state pointed at a directory not made yet: a run on a copy
+# keeps nothing, so the directory must still not be there after it, and nothing is logged.
+kept_state, audit.STATE = audit.STATE, os.path.join(TMP, 'copy-state')
+logged = len(Recorder.lines)
+said = io.StringIO()
+with contextlib.redirect_stdout(said):
+    rc = audit.main(['audit.py', 'run', '--config', os.path.join(TMP, 'copy.xml')])
+check('run --config on a copy: its findings said, nothing kept - no state made - and nothing logged',
+      (rc, json.loads(said.getvalue())['score'], os.path.exists(audit.STATE), len(Recorder.lines) - logged),
+      (0, 79, False, 0))
+audit.STATE = kept_state
 check('an unknown command: said, exit 0', command('frobnicate'), (0, {'status': 'error', 'error': 'usage'}))
 audit.STATE = os.path.join(TMP, 'empty-state')
 check('last before any run: none, nothing made', (audit.last(path)['status'], os.path.exists(audit.STATE)),
