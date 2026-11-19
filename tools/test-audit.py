@@ -237,6 +237,23 @@ planted('not R1: a source given', lambda r: rule(r, R1, source_net='203.0.113.0/
 planted('not R1: the source negated', lambda r: rule(r, R1, source_not='1'), [])
 planted('not R1: ICMP only', lambda r: rule(r, R1, protocol='ICMP'), [])
 planted('not R1: one port', lambda r: rule(r, R1, protocol='TCP', destination_port='25'), [])
+# "any" in a port field is every port, as Rule.php writes it for pf (no port at all); so is 1 to 65535
+planted('R1: the port written any', lambda r: rule(r, R1, protocol='TCP', destination_port='any'), [('R1', R1)])
+planted('R1: the ports 1 to 65535', lambda r: rule(r, R1, protocol='TCP', destination_port='1-65535'), [('R1', R1)])
+
+
+def all_ports_alias(r):
+    alias = sub(r.find('OPNsense/Firewall/Alias/aliases'), 'alias', uuid='2d2e8f6a-4c9b-4dae-9e3f-5a7b9c1d3e4f')
+    sub(alias, 'enabled', '1')
+    sub(alias, 'name', 'AllPorts')
+    sub(alias, 'type', 'port')
+    sub(alias, 'content', '1:65535')
+    rule(r, R1, protocol='TCP', destination_port='AllPorts')
+
+
+planted('R1: a port alias of every port', all_ports_alias, [('R1', R1)])
+planted('R1: the source port written any limits nothing', lambda r: rule(r, R1, source_port='any'), [('R1', R1)])
+planted('not R1: a source port given', lambda r: rule(r, R1, source_port='1024-65535'), [])
 planted('not R1: every interface but wan', lambda r: rule(r, R1, interface='wan', interfacenot='1'), [])
 planted('R2: This Firewall on 443, the web GUI\'s port',
         lambda r: rule(r, R2, protocol='TCP', destination_net='(self)', destination_port='443'), [('R2', R2)])
@@ -365,6 +382,7 @@ shown = planted('N3: the old shape of any source, a forward with no uuid',
                 lambda r: (lambda f: (f.find('source').remove(f.find('source/network')), sub(f.find('source'), 'any', '1')))(
                     forward(r, None, port='5900')), [('N3', '#1')])
 check('N3 with no uuid: Destination NAT itself, no search', shown['findings'][0]['link'], '/ui/firewall/d_nat')
+planted('N3: a forward of every port, written any', lambda r: forward(r, N, port='any', local=''), [('N3', N)])
 planted('not N3: the source limited', lambda r: forward(r, N, source_any=False), [])
 planted('not N3: a web server', lambda r: forward(r, N, port='443'), [])
 planted('not N3: switched off', lambda r: forward(r, N, disabled='1'), [])
@@ -577,6 +595,9 @@ check('outside: an interface the owner adds in Settings; one that does not exist
 check('ports: numbers, ranges both ways, names, an alias, a part not understood',
       audit.port_ranges('22,1000-2000,3000:2999,https,WebPorts,nonsense', {'WebPorts': ['80', '8443']}),
       [(22, 22), (1000, 2000), (2999, 3000), (443, 443), (80, 80), (8443, 8443), None])
+check('ports: any, and 1 to 65535 however written, are every port; an end written any is 1 or 65535',
+      [audit.port_ranges(spec, {}) for spec in ('any', 'ANY', '1-65535', '0:65535', '80:any', 'any-1023', '22,any')],
+      [[], [], [], [], [(80, 65535)], [(1, 1023)], []])
 check('ports: an empty field takes every port; one not understood takes none',
       (audit.covers([], [(22, 22)]), audit.covers([None], [(22, 22)]), audit.covers([(20, 25)], [(22, 22)])),
       (True, False, True))

@@ -197,18 +197,28 @@ def settings(root, checks):
 
 def port_ranges(spec, aliases):
     """[(low, high)] of a port field: numbers, ranges written a-b or a:b, OPNsense's port names and
-    port aliases one level deep, separated by commas. [] for an empty field - every port. A part not
-    understood is None: it neither narrows nor widens anything."""
+    port aliases one level deep, separated by commas. [] for every port: an empty field, "any", or a
+    range from 1 to 65535 - as Rule.php writes them for pf (no port, any as no port, an "any" end of a
+    range as 1 or 65535). A part not understood is None: it neither narrows nor widens anything."""
     out = []
     for part in items(spec):
-        found = re.match(r'^(\d{1,5})(?:[-:](\d{1,5}))?$', part)
+        if part.lower() == 'any':
+            return []
+        found = re.match(r'^(\d{1,5}|any)(?:[-:](\d{1,5}|any))?$', part, re.IGNORECASE)
         if found:
-            low, high = int(found.group(1)), int(found.group(2) or found.group(1))
-            out.append((min(low, high), max(low, high)))
+            first, last = found.group(1), found.group(2) or found.group(1)
+            low = 1 if first.lower() == 'any' else int(first)
+            high = 65535 if last.lower() == 'any' else int(last)
+            low, high = min(low, high), max(low, high)
+            if low <= 1 and high >= 65535:
+                return []
+            out.append((low, high))
         elif part.lower() in WELL_KNOWN:
             out.append((WELL_KNOWN[part.lower()],) * 2)
         elif part in aliases:
             inner = port_ranges(' '.join(aliases[part]), {})
+            if aliases[part] and not inner:
+                return []               # an alias of every port
             out.extend(inner or [None])
         else:
             out.append(None)
@@ -427,7 +437,7 @@ def check_rules(ctx, find):
         if text(rule, 'direction', 'in') not in ('in', 'any'):
             continue
         if not ctx.is_any(text(rule, 'source_net', 'any'), text(rule, 'source_not') == '1') or \
-                text(rule, 'source_port'):
+                port_ranges(text(rule, 'source_port'), ctx.port_aliases):
             continue
         ref = rule.get('uuid') or '#%d' % index
         protocol = text(rule, 'protocol', 'any').lower()
