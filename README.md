@@ -5,9 +5,11 @@
 </picture>
 
 <p align="center">
-  <img alt="status: planned" src="https://img.shields.io/badge/status-planned-lightgrey.svg?style=flat-square">
+  <img alt="status: written, not released" src="https://img.shields.io/badge/status-written%2C%20not%20released-lightgrey.svg?style=flat-square">
   <a href="https://github.com/AbdelmonemAwad/os-configaudit/actions/workflows/checks.yml"><img alt="checks on main" src="https://img.shields.io/github/actions/workflow/status/AbdelmonemAwad/os-configaudit/checks.yml?branch=main&amp;style=flat-square&amp;label=checks"></a>
   <a href="LICENSE"><img alt="licence: BSD-2-Clause" src="https://img.shields.io/badge/licence-BSD--2--Clause-blue.svg?style=flat-square"></a>
+  <a href="#what-is-tested"><img alt="OPNsense 26.7" src="https://img.shields.io/badge/OPNsense-26.7-d94f00.svg?style=flat-square"></a>
+  <a href="https://github.com/AbdelmonemAwad/opnsense-arabic"><img alt="the page in English and in Arabic" src="https://img.shields.io/badge/GUI-English%20%C2%B7%20Arabic-2da44e.svg?style=flat-square"></a>
   <a href="https://github.com/AbdelmonemAwad/os-xgs-npu"><img alt="part of os-xgs-npu" src="https://img.shields.io/badge/part%20of-os--xgs--npu-9a6700.svg?style=flat-square"></a>
 </p>
 
@@ -15,19 +17,216 @@
 
 A checklist run against the firewall's configuration - rules, NAT, administration, passwords - with a score and a link to the page that fixes each finding.
 
-> **Planned - nothing here runs yet.** This repository was opened on 2026-11-16 to hold
+> ~~**Planned - nothing here runs yet.** This repository was opened on 2026-11-16 to hold
 > Configuration Audit as a plugin of its own. No code has been written or moved into it, and there is no
-> release.
+> release.~~
+>
+> **Written, not released (2026-11-20).** The first part is here: the audit, read only, its 26 checks,
+> the score, and a page with each finding and the OPNsense page that fixes it. It has not run on an
+> appliance yet: what was run is under [What is tested](#what-is-tested).
 
-## What it is to do
+<p align="center"><b>Contents:</b> <a href="#what-it-does">What it does</a> &middot; <a href="#the-checks">The checks</a> &middot; <a href="#what-it-does-not-do">What it does not do</a> &middot; <a href="#limits">Limits</a> &middot; <a href="#not-yet-and-why">Not yet, and why</a> &middot; <a href="#what-is-tested">What is tested</a> &middot; <a href="#installation">Installation</a> &middot; <a href="#updates">Updates</a> &middot; <a href="#where-it-fits">Where it fits</a> &middot; <a href="#licence">Licence</a></p>
 
-- read-only checks of the configuration, each with a weight;
-- a score, and the list of findings;
-- a link from each finding to the page that fixes it.
+## What it does
+
+**System: Configuration Audit** (XGS: Configuration Audit, order 63, when os-xgs-npu is installed), one
+page:
+
+- **the audit** - `/conf/config.xml` read, never written, under the shared lock OPNsense's own reader
+  takes, and checked against [26 checks](#the-checks) in five groups: rules, NAT, administration, users
+  and passwords, and - where os-xgs-npu is installed - two of its settings. The logic of each check is in
+  `audit.py`; its weight, texts, link, thresholds and on/off in `checks.json`;
+- **the score** - 100 less 15 points for each high finding, 5 for each medium and 1 for each low;
+  information costs nothing, and the score never goes under 0;
+- **each finding** - its check, the object it is about (a rule's or a port forward's uuid, an
+  interface's key, a user's name) and a link to the OPNsense page that fixes it, with what the finding
+  means and what to do;
+- **who sees what** - the page has a privilege of its own, *System: Configuration Audit*; and a
+  finding's object and link are shown only to a user who may open the page that fixes it, by OPNsense's
+  own `ACL::isPageAccessible()` - the findings are a map of the firewall's weak points;
+- **findings accepted** - Accept on a finding made on purpose (SSH on a management network, say) takes it
+  out of the score and the cards and lists it under Accepted, with a description; deleting the row counts
+  it again;
+- **when it runs** - from the page (Run now, and after Settings' Apply), and once a night at 03:30 by
+  `cron`, so the page opens on a fresh result. Settings turns the nightly run off;
+- **the notice** - a high finding a run finds and the run before it did not is a notice in OPNsense's
+  status, opening the page, until its X is pressed or the finding is fixed or accepted. It says one fixed
+  sentence and nothing of the finding, and OPNsense shows it only to a user who may open the page;
+- **the cards and tabs** - Score, High, Medium (with low and information), Last run; then Findings,
+  Accepted and Settings: the nightly run, interfaces to count as facing outside besides those found, and
+  the age at which a password is shown as old (365 days).
+
+Nothing in what the audit shows, keeps or logs is a password hash, a key, an API secret, a TOTP seed, a
+description or an address. The hashes go to `pwcheck.php` on its standard input - never on a command
+line, where `ps` would show them - and come back as `factory` or `not`. The result is kept in
+`/var/db/os-configaudit` (0750, root's), and the system log gets one line a run, of counts.
+
+## The checks
+
+Phase 0's list (`exec-new-p0/os-configaudit-p0.md`, settled 2026-11-17 and run on two appliances on
+2026-11-18). An interface **faces outside** when it is enabled and takes its address from a provider -
+DHCP, PPP, PPPoE, PPTP, L2TP; DHCPv6, SLAAC, PPPoEv6, 6rd, 6to4 - or has a gateway set; Settings adds
+others. Weights: H 15, M 5, L 1, I 0.
+
+| id | finding | weight | page |
+|---|---|---|---|
+| R1 | a pass rule from anywhere to anything, every port, on an outside interface (a floating one, a group holding one, "every interface but" included) | H | the rule, by its uuid (`/ui/firewall/filter#search=uuid`) |
+| R2 | a rule from anywhere, on an outside interface, to the firewall itself on the web GUI's or SSH's port | H | the rule |
+| R3 | rules of the old kind still in the configuration, counted | I | `/ui/firewall/migration` |
+| R4 | an outside interface without Block private networks or Block bogon networks | L | the interface |
+| N1 | a port forward from an outside interface to the firewall's own web GUI or SSH | H | the forward, in Destination NAT |
+| N2 | a port forward whose filter rule is Pass - no rule is consulted | M | the same |
+| N3 | a port forward from anywhere to an inside host's SSH, Telnet, Windows file sharing, Remote Desktop or VNC | M | the same |
+| N4 | one-to-one NAT on an outside interface | I | the rule, in One-to-One NAT |
+| M1 | the anti-lockout rule on an outside interface: OPNsense's own choice of its interface, reproduced | H | Firewall: Settings: Advanced |
+| M2 | the web GUI over plain HTTP | M | System: Settings: Administration |
+| M3 | the web GUI listening on every interface, with one facing outside | L | the same |
+| M4 | the DNS rebind check or the HTTP_REFERER enforcement off | L | the same |
+| M5 | SSH lets root log in | M | the same |
+| M6 | SSH takes passwords | M | the same |
+| M7 | SSH listening on every interface | L | the same |
+| M8 | the console menu without its password | L | the same |
+| U1 | a user still on the factory password, by PHP's `password_verify` | H | System: Access: Users |
+| U2 | a password hash neither bcrypt nor SHA-512 crypt | M | the same |
+| U3 | no password policy, or one with no minimum length | L | System: Access: Servers |
+| U4 | an administrator (`page-all`, of their own or by a group) without a TOTP seed, or no TOTP server among the web GUI's | M | System: Access: Users |
+| U5 | a user of the SSH group with no key while SSH takes passwords | L | the same |
+| U6 | a DSA key, or an RSA key under 2048 bits, read from the key's own encoding | M | the same |
+| U7 | a password set longer ago than Settings' age (when OPNsense recorded it) | I | the same |
+| U8 | API keys of root, or of a user disabled or expired | L | the same |
+| X1 | (os-xgs-npu) the Intrusion Detection seeing only how connections start, as `configctl xgs status` says | M | XGS: Settings |
+| X2 | (os-xgs-npu) Count hardware traffic in pf off | I | XGS: Settings |
+
+Each flag is read as OPNsense reads it: `isset()` flags are on when present, empty or not, so
+`<disableconsolemenu/>` protects the console; `!empty()` flags are off when empty or 0, so an empty
+`<blockpriv/>` blocks nothing.
+
+## What it does not do
+
+- **It changes nothing.** The audit never writes `config.xml`, starts or stops nothing, and changes no
+  traffic. What the page saves - Settings and the findings accepted - is the plugin's own section,
+  through OPNsense's model, as every plugin's settings are.
+- **It guesses no password.** A hash says its kind and, through `password_verify`, whether it is the
+  factory password; not a password's length or strength. Nothing else is tried against it.
+- **It does not fix.** Each finding links to the page where the owner fixes it.
+- **It sends nothing anywhere.** No finding leaves the firewall.
+
+## Limits
+
+- **The configuration, not the running firewall.** Rules a plugin registers in its own hook, and
+  OPNsense's automatic rules, are not in `config.xml` and are not judged - except the anti-lockout rule,
+  whose interface OPNsense's own choice is reproduced for.
+- **Each rule alone.** R1 and R2 judge a rule by itself, not the rule set's order: a pass rule that a
+  rule before it narrows is still found. Rules of the old kind are counted (R3), not judged.
+- **Aliases one level deep.** Host, network and port aliases are opened once; URL tables, GeoIP and the
+  like are not, and a rule naming one is not taken as open to everything - a finding missed rather than a
+  false one.
+- **Outside is a rule of thumb.** An interface with a static address and no gateway on it is not
+  counted as facing outside; Settings adds it.
+- **The factory password costs a bcrypt per user** - 0.114 to 0.118 s at cost 11 on the second XGS 3300
+  and the XGS 136 (phase 0's lab) - so at most 400 users are tried in a run, and the page says when there
+  were more.
+- **Objects are named by their keys**: an interface as `opt2`, a rule by its uuid; no description is
+  read out.
+- **Where each link lands.** A rule, a forward and a one-to-one rule are opened by their uuid as the
+  page's search (`#search=`), which OPNsense 26.7.9's rule and NAT pages read and match against each
+  rule's uuid; System: Access: Users takes no search, so a user's finding opens the list of users. None
+  of it has been seen in a browser yet (phase 0's A2).
+
+## Not yet, and why
+
+- **the page on an appliance and in a browser** - everything below ran away from an appliance; the page
+  has not been opened in either theme or language, and its photographs are to be taken on the lab's
+  appliances.
+- **the services of other plugins** - UPnP, SNMP and the like: each needs its plugin's model read, the
+  plan's next part.
+- **a notice by mail** - through os-netreport's alerts, later; OPNsense's own notice is phase 1's.
+
+## What is tested
+
+On 2026-11-20, from this branch, away from an appliance - the checks, run under Python 3.14, PHP 8.5 and
+node 24 (pyflakes under Python 3.11):
+
+- **the audit** - `tools/test-audit.py`, 140 checks on `tools/fixtures/config.xml`, a configuration in
+  OPNsense 26.7.9's shape made clean (every address a documentation one, every hash, seed and key made
+  up): clean, no finding and a score of 100; then each fault planted in a copy, found once under its check
+  with its object and link and nothing else found - every check, and the cases that must not be found
+  (the same rule on lan, out rather than in, a block rule, a source given or negated, one port, ICMP,
+  every interface but wan, 22 with SSH off, the web GUI moved, Register rule, a limited source, a web
+  server, no redirect, SHA-512 crypt, a seeded administrator, an expired one, RSA of 2048 bits, Ed25519,
+  ECDSA, a password changed 100 days ago); which interfaces face outside; OPNsense's natural order;
+  ports, ranges, names and port aliases; RSA sizes from 1024 to 4096 bits; the factory password through
+  PHP with a hash made with a new salt; PHP missing or failing, and more users than the limit, said;
+  os-xgs-npu's status through a stand-in of `configctl`; the score, accepted findings, the nightly run
+  off; the notice raised once for a new high finding, cleared by its X, by an acceptance and by a fix, and
+  raised again when it comes back; the configuration file not changed by a byte or in its time; and
+  none of the 23 secret values, descriptions and addresses of a planted configuration, nor a hash's or a
+  key's mark, in the answer, the result, the notice's file or the log;
+- **the page's API** - `tools/test-mvc.php`, 38 checks with stand-ins of OPNsense's MVC and its ACL's own
+  `urlMatch()`: the cards with no object; a finding's object and link only for a user who may open its
+  page, and a link only when it is one of OPNsense's pages; Run only by POST; Settings handing out and
+  taking its general section alone; Accept taking an open finding of the last run the user may see,
+  once; an accepted finding's dialog editing its description, never its check or object;
+- **the notice** - `tools/test-status.php`, 9 checks: no notice without an unseen finding or without
+  the plugin, the warning and its fixed sentence, the page it opens, its X;
+- **the page's script** - `tools/test-page.js`, 38 checks under node with a stand-in jQuery: the cards
+  before a reading, before any run, after one and when the answer cannot be read; the notes; every value
+  written as text, markup in one shown and never run; Accept asked first and not offered on a hidden
+  object; no Copy on the accepted findings; Run;
+- **the installation** - `tools/test-install.py`, 26 checks in a temporary root: every file laid down
+  with its mode and taken away by the removal and by the package's, the menu at XGS 63 or under System,
+  nothing copied with a syntax error, the compiled page thrown away and no other page's, nothing done by
+  the package's removal in an upgrade;
+- **the self-update** - `tools/test-self-update.py`, 45 checks, as os-blocklists has it;
+- **the strings** - `tools/check-strings.py`: each of the 117 strings the GUI shows is in `source.json`;
+  24 have their Arabic in opnsense-arabic already, the other 93 wait for it there;
+- **the rest** - every installed file removed by the uninstaller (`tools/check-uninstall.sh`), the map of
+  the checks' texts current (`tools/gen-data-strings.py --check`), `php -l`, `py_compile` and pyflakes,
+  `sh -n`, `node --check`, XML and JSON, nothing private, no Arabic in the code, the copyright line, and
+  the page kit (kit).
+
+On the appliances, before this code: phase 0's lab ran a prototype of these checks on the second XGS
+3300 and the XGS 136 (OPNsense 26.7.9_1, 2026-11-18): it read `config.xml` in 0.16 to 0.20 s and left it
+as it was (its checksum and the number of its backups), its output held no hash and no key, and in a
+copy of each configuration with eight faults planted it found each once. This plugin's own code has not
+run on an appliance yet.
+
+Not tested: the plugin on an appliance or a plain OPNsense, and the page in a browser.
+
+## Installation
+
+It is not in the OPNsense plugin repository, so there is no `pkg install os-configaudit`, and there is no
+release yet.
+
+**From a checkout** of this repository, on the firewall, as root:
+
+```sh
+sh install/install.sh
+```
+
+It checks the PHP with `php -l` and the Python with `py_compile` before anything is copied, copies
+`src/` onto `/usr/local`, puts the page in the menu (`place-menu.sh`: XGS with os-xgs-npu, System
+without), and tells configd and cron. Nothing is run until the page's Run now or the night's run. Safe to
+run again: the settings in config.xml are kept. No package is needed beside it: Python and PHP are
+OPNsense's own.
+
+`sh install/uninstall.sh` removes its files, its notice, its nightly run, its menu entry, the page as PHP
+compiled it and its state. The settings stay in config.xml.
+
+**From a package**, once there is a release: `tools/make-package.sh` builds it on a firewall, and
+`release.yml` in a FreeBSD virtual machine for each release, as os-blocklists does.
+
+## Updates
+
+As os-blocklists: taken by hand, to this repository's **releases** - from **XGS: Updates**, its
+*Plugins* tab, where an os-xgs-npu that lists this plugin is installed, or by running
+`/usr/local/opnsense/scripts/configaudit/self-update.py` (`check` to ask). A release is installed only
+as its owner signed it (`release.json` and its Ed25519 signature, the public key in `release-keys/`),
+only forward, by the `install/install.sh` it carries. No cron entry runs it.
 
 ## Where it fits
 
-It is one part of the [os-xgs-npu](https://github.com/AbdelmonemAwad/os-xgs-npu) project, which puts OPNsense on Sophos XGS hardware, and works the way its other plugins do: changes by pull request, a release installed from **XGS: Updates**, its Arabic in [opnsense-arabic](https://github.com/AbdelmonemAwad/opnsense-arabic)'s catalogue.
+It is one part of the [os-xgs-npu](https://github.com/AbdelmonemAwad/os-xgs-npu) project, which puts OPNsense on Sophos XGS hardware, and works the way its other plugins do: changes by pull request, a release installed from **XGS: Updates**, its Arabic in [opnsense-arabic](https://github.com/AbdelmonemAwad/opnsense-arabic)'s catalogue. It installs the same on a plain OPNsense, where the two checks of os-xgs-npu's settings are left out and the page says so.
 
 ## Licence
 
