@@ -254,7 +254,7 @@ namespace {
             'M3' => '/system_advanced_admin.php', 'U8' => '/ui/auth/user'],
         'findings' => [
             ['key' => 'R1:' . R1, 'check' => 'R1', 'group' => 'rules', 'severity' => 'high', 'points' => 15,
-                'ref' => R1, 'link' => '/ui/firewall/filter#' . R1, 'accepted' => false],
+                'ref' => R1, 'link' => '/ui/firewall/filter#search=' . R1, 'accepted' => false],
             ['key' => 'U1:root', 'check' => 'U1', 'group' => 'users', 'severity' => 'high', 'points' => 15,
                 'ref' => 'root', 'link' => '/ui/auth/user', 'accepted' => false],
             ['key' => 'M3:', 'check' => 'M3', 'group' => 'admin', 'severity' => 'low', 'points' => 1,
@@ -307,7 +307,7 @@ namespace {
     check(array_column($grid['rows'], 'check') === ['R1', 'U1', 'M3', 'R2'] && $grid['sort'] === 'order' &&
         $grid['fields'] === ['check', 'group', 'severity', 'ref'],
         'Findings, root: the open findings in the answer\'s order; the accepted one, a bad check and a bad severity left out');
-    check($grid['rows'][0]['ref'] === R1 && $grid['rows'][0]['link'] === '/ui/firewall/filter#' . R1 &&
+    check($grid['rows'][0]['ref'] === R1 && $grid['rows'][0]['link'] === '/ui/firewall/filter#search=' . R1 &&
         $grid['rows'][1]['ref'] === 'root' && $grid['rows'][1]['hidden'] === false,
         'Findings, root: each object and link');
     check($grid['rows'][3]['link'] === '' && $grid['rows'][3]['ref'] === '' && $grid['rows'][3]['hidden'] === true,

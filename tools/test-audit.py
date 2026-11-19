@@ -210,7 +210,9 @@ else:
 
 R1 = '11111111-1111-4111-8111-111111111111'
 R2 = '22222222-2222-4222-8222-222222222222'
-planted('R1: a pass rule from any to any on wan', lambda r: rule(r, R1), [('R1', R1)])
+shown = planted('R1: a pass rule from any to any on wan', lambda r: rule(r, R1), [('R1', R1)])
+check('R1: the rule, by its uuid as the search of Firewall: Rules (filter_rule.volt reads #search=)',
+      shown['findings'][0]['link'], '/ui/firewall/filter#search=' + R1)
 planted('R1: TCP alone, no port, is open to everything too', lambda r: rule(r, R1, protocol='TCP'), [('R1', R1)])
 planted('R1: the source an alias holding 0.0.0.0/0', lambda r: rule(r, R1, source_net='EveryNet'), [('R1', R1)])
 planted('R1: a floating rule, on no interface', lambda r: rule(r, R1, interface=''), [('R1', R1)])
@@ -295,7 +297,8 @@ def ssh_on(r):
 
 shown = planted('N1: wan\'s 443 forwarded to the firewall itself',
                 lambda r: forward(r, N, target='127.0.0.1', port='443'), [('N1', N)])
-check('N1: the port forwards\' page', shown['findings'][0]['link'], '/ui/firewall/d_nat')
+check('N1: the port forward, by its uuid as the search of Destination NAT', shown['findings'][0]['link'],
+      '/ui/firewall/d_nat#search=' + N)
 planted('N1: 2222 forwarded to the LAN address\'s SSH',
         lambda r: (ssh_on(r), forward(r, N, target='192.0.2.1', port='2222', local='22')), [('N1', N)])
 
@@ -309,9 +312,10 @@ planted('not N2: Register rule', lambda r: forward(r, N, target='198.51.100.10',
 planted('N3: Remote Desktop of an inside host from anywhere', lambda r: forward(r, N), [('N3', N)])
 planted('N3: on another outside port, still Remote Desktop inside',
         lambda r: forward(r, N, port='33389', local='3389'), [('N3', N)])
-planted('N3: the old shape of any source, a forward with no uuid',
-        lambda r: (lambda f: (f.find('source').remove(f.find('source/network')), sub(f.find('source'), 'any', '1')))(
-            forward(r, None, port='5900')), [('N3', '#1')])
+shown = planted('N3: the old shape of any source, a forward with no uuid',
+                lambda r: (lambda f: (f.find('source').remove(f.find('source/network')), sub(f.find('source'), 'any', '1')))(
+                    forward(r, None, port='5900')), [('N3', '#1')])
+check('N3 with no uuid: Destination NAT itself, no search', shown['findings'][0]['link'], '/ui/firewall/d_nat')
 planted('not N3: the source limited', lambda r: forward(r, N, source_any=False), [])
 planted('not N3: a web server', lambda r: forward(r, N, port='443'), [])
 planted('not N3: switched off', lambda r: forward(r, N, disabled='1'), [])
@@ -327,7 +331,9 @@ def one_to_one(r):
     sub(found, 'external', '203.0.113.20')
 
 
-planted('N4: a host mapped one-to-one on wan', one_to_one, [('N4', '44444444-4444-4444-8444-444444444444')])
+shown = planted('N4: a host mapped one-to-one on wan', one_to_one, [('N4', '44444444-4444-4444-8444-444444444444')])
+check('N4: the rule, by its uuid as the search of One-to-One NAT', shown['findings'][0]['link'],
+      '/ui/firewall/one_to_one#search=44444444-4444-4444-8444-444444444444')
 
 
 def lan_dynamic(r):
@@ -585,7 +591,7 @@ check('checks.json: a link of OPNsense\'s own pages for each', sorted({c['link']
 check('a link takes a uuid or a key, never a position or anything else',
       [audit.link(CHECKS['by_id']['R1'], ref) for ref in (R1, '#3', 'a"b')] +
       [audit.link(CHECKS['by_id']['M1'], 'lan')],
-      ['/ui/firewall/filter#' + R1, '/ui/firewall/filter', '/ui/firewall/filter', '/system_advanced_firewall.php'])
+      ['/ui/firewall/filter#search=' + R1, '/ui/firewall/filter', '/ui/firewall/filter', '/system_advanced_firewall.php'])
 
 # --- the score, accepted findings, the state and the notice ---------------------------------------------
 

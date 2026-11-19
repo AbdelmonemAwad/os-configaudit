@@ -28,7 +28,7 @@
    "severity": "high",
    "enabled": true,
    "link": "/ui/firewall/filter",
-   "link_ref": "/ui/firewall/filter#{ref}",
+   "link_ref": "/ui/firewall/filter#search={ref}",
    "title": "A pass rule lets everything in from outside",
    "advice": "The rule passes any source to any destination, on every port and protocol, on an interface that faces outside. Narrow it to the hosts and ports it is for, or remove it."
   },
@@ -38,7 +38,7 @@
    "severity": "high",
    "enabled": true,
    "link": "/ui/firewall/filter",
-   "link_ref": "/ui/firewall/filter#{ref}",
+   "link_ref": "/ui/firewall/filter#search={ref}",
    "title": "A rule lets anyone outside reach the web GUI or SSH",
    "advice": "The rule passes traffic from any address, on an interface that faces outside, to the firewall itself on the port of the web GUI or of SSH. Allow only the addresses that manage it, or manage it through a VPN."
   },
@@ -68,7 +68,7 @@
    "severity": "high",
    "enabled": true,
    "link": "/ui/firewall/d_nat",
-   "link_ref": "",
+   "link_ref": "/ui/firewall/d_nat#search={ref}",
    "title": "A port forward sends traffic from outside to the web GUI or SSH",
    "advice": "The forward takes traffic arriving on an interface that faces outside to an address of the firewall itself, on the port of the web GUI or of SSH. Remove it, and manage the firewall through a VPN."
   },
@@ -78,7 +78,7 @@
    "severity": "medium",
    "enabled": true,
    "link": "/ui/firewall/d_nat",
-   "link_ref": "",
+   "link_ref": "/ui/firewall/d_nat#search={ref}",
    "title": "A port forward passes traffic without any rule",
    "advice": "Its filter rule is set to Pass: pf lets the forwarded traffic through without a rule, so no rule narrows it or logs it. Set it to Register rule, and narrow that rule."
   },
@@ -88,7 +88,7 @@
    "severity": "medium",
    "enabled": true,
    "link": "/ui/firewall/d_nat",
-   "link_ref": "",
+   "link_ref": "/ui/firewall/d_nat#search={ref}",
    "title": "A port forward opens remote administration of an inside host to anyone",
    "advice": "SSH, Telnet, Windows file sharing, Remote Desktop or VNC on a host inside is reachable from any address. Limit the source of the forward to the addresses that need it, or use a VPN."
   },
@@ -98,7 +98,7 @@
    "severity": "info",
    "enabled": true,
    "link": "/ui/firewall/one_to_one",
-   "link_ref": "",
+   "link_ref": "/ui/firewall/one_to_one#search={ref}",
    "title": "A whole host is mapped one-to-one on an outside interface",
    "advice": "Every port of the host inside is reachable through its outside address, as far as the rules on that interface let it. Check that they pass only what the host serves."
   },

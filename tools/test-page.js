@@ -338,7 +338,7 @@ check('an answer that cannot be read: one red card', cards().map(c => [c.cls, c.
 /* the formatters */
 const f = findingsGrid.options.formatters;
 const r1 = {check: 'R1', group: 'rules', severity: 'high', ref: '11111111-1111-4111-8111-111111111111', hidden: false,
-    link: '/ui/firewall/filter#11111111-1111-4111-8111-111111111111', count: null};
+    link: '/ui/firewall/filter#search=11111111-1111-4111-8111-111111111111', count: null};
 check('severity: a red label, its word', f.severity({}, r1), '<span class="label label-danger">High</span>');
 check('check: its number and its group', f.check({}, r1), '<code>R1</code> Rules');
 check('finding: its title and its advice from the map', f.finding({}, r1).indexOf('A pass rule lets everything in from outside') > 0 &&
@@ -351,7 +351,7 @@ check('object: hidden from a user who may not open its page', f.object({}, {ref:
 check('object: a count, for the old rules', f.object({}, {ref: '', hidden: false, count: 3}), (3).toLocaleString());
 check('object: none', f.object({}, {ref: '', hidden: false, count: null}), '-');
 check('page: a link to it', f.page({}, r1),
-    '<a href="/ui/firewall/filter#11111111-1111-4111-8111-111111111111"><i class="fa fa-fw fa-external-link"></i><span> Open</span></a>');
+    '<a href="/ui/firewall/filter#search=11111111-1111-4111-8111-111111111111"><i class="fa fa-fw fa-external-link"></i><span> Open</span></a>');
 check('page: none', f.page({}, {link: ''}), '-');
 /* what the API gives comes escaped (htmlspecialchars, no quotes); markup in it is shown, never run */
 const odd = {check: 'U1', group: 'users', severity: 'high', ref: 'a&lt;img src=x onerror=alert(1)&gt;"b', hidden: false,
