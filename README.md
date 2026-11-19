@@ -89,7 +89,7 @@ others. Weights: H 15, M 5, L 1, I 0.
 | U1 | a user still on the factory password, by PHP's `password_verify` | H | System: Access: Users |
 | U2 | a password hash neither bcrypt nor SHA-512 crypt | M | the same |
 | U3 | no password policy, or one with no minimum length | L | System: Access: Servers |
-| U4 | an administrator (`page-all`, of their own or by a group) without a TOTP seed, or no TOTP server among the web GUI's | M | System: Access: Users |
+| U4 | an administrator (`page-all`, of their own or by a group) without a TOTP seed, or a web GUI that logs in through a server asking no code - the Local Database beside a TOTP server included, as OPNsense takes the first server that accepts | M | System: Access: Users |
 | U5 | a user of the SSH group with no key while SSH takes passwords | L | the same |
 | U6 | a DSA key, or an RSA key under 2048 bits, read from the key's own encoding | M | the same |
 | U7 | a password set longer ago than Settings' age (when OPNsense recorded it) | I | the same |

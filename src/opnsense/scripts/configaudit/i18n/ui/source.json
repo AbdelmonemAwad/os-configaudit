@@ -6,7 +6,7 @@
  "A finding accepted with Accept, for a choice made on purpose: it stays out of the score and the cards while its row is here. Deleting the row counts it again.",
  "A key of root's has every right, and a key of an account no longer in use is easily forgotten. Remove these keys, and give the program that needs one a user of its own, with only the rights it needs.",
  "A pass rule lets everything in from outside",
- "A password alone guards full access. Give the user a TOTP seed, and log in to the web GUI through a TOTP server of System: Access: Servers.",
+ "A password alone guards full access. Give the user a TOTP seed, and choose TOTP servers alone under Authentication, Server in System: Settings: Administration: OPNsense takes the first server that accepts a login, so the Local Database left beside a TOTP server still lets a password alone in.",
  "A password can be guessed and a key cannot. Give each user who needs SSH a key, then turn password login over SSH off.",
  "A password has not been changed for a long time",
  "A password is kept in an old kind of hash",

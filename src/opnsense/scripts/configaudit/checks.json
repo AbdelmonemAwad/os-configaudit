@@ -220,7 +220,7 @@
    "link": "/ui/auth/user",
    "link_ref": "",
    "title": "An administrator logs in without a second factor",
-   "advice": "A password alone guards full access. Give the user a TOTP seed, and log in to the web GUI through a TOTP server of System: Access: Servers."
+   "advice": "A password alone guards full access. Give the user a TOTP seed, and choose TOTP servers alone under Authentication, Server in System: Settings: Administration: OPNsense takes the first server that accepts a login, so the Local Database left beside a TOTP server still lets a password alone in."
   },
   {
    "id": "U5",

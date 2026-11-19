@@ -82,6 +82,8 @@ TCP = {'', 'any', 'tcp', 'tcp/udp'}
 TCP_UDP = TCP | {'udp'}
 KEY_TYPES = {'ssh-rsa', 'ssh-dss', 'ssh-ed25519', 'ecdsa-sha2-nistp256', 'ecdsa-sha2-nistp384',
              'ecdsa-sha2-nistp521', 'sk-ssh-ed25519@openssh.com', 'sk-ecdsa-sha2-nistp256@openssh.com'}
+# The kinds of login server that ask for a code besides the password (Auth/LocalTOTP.php, LDAPTOTP.php)
+TOTP_TYPES = {'totp', 'ldap-totp'}
 # A reference that may go into a link: a uuid, an interface's key
 SAFE_REF = re.compile(r'^[A-Za-z0-9_.-]{1,64}$')
 SEVERITIES = ('high', 'medium', 'low', 'info')
@@ -531,6 +533,21 @@ def factory_passwords(hashes, seconds):
     return [answer == 'factory' for answer in answers]
 
 
+def login_kinds(root, webgui):
+    """The kind of each server the web GUI logs in through, in its order, as OPNsense resolves the
+    list: system/webgui/authmode split on its commas, the Local Database when it is empty
+    (Auth/Services/WebGui.php), each name the Local Database or a server of System: Access: Servers,
+    and a name that is neither skipped (AuthenticationFactory::listServers() and get()). OPNsense
+    takes the first of them that accepts the login."""
+    value = text(webgui, 'authmode')
+    names = value.split(',') if value not in ('', '0') else ['Local Database']
+    kinds = {'Local Database': 'local'}
+    for server in root.findall('system/authserver'):
+        if text(server, 'name') and text(server, 'type'):
+            kinds[text(server, 'name')] = text(server, 'type')
+    return [kinds[name] for name in names if name in kinds]
+
+
 def check_users(ctx, find, thresholds, conf, now, notes):
     webgui, ssh = ctx.webgui, ctx.ssh
     members, privileges = {}, {}
@@ -538,9 +555,10 @@ def check_users(ctx, find, thresholds, conf, now, notes):
         name = text(group, 'name')
         members[name] = set(items(' '.join(m.text or '' for m in group.findall('member'))))
         privileges[name] = set(items(' '.join(p.text or '' for p in group.findall('priv'))))
-    totp = {text(s, 'name') for s in ctx.root.findall('system/authserver') if text(s, 'type') == 'totp'}
-    login = [m.strip() for m in text(webgui, 'authmode').split(',') if m.strip()] or ['Local Database']
-    totp_used = bool(totp & set(login))
+    # A second factor holds only when every server of the list asks for a code: with the Local
+    # Database or any other server beside a TOTP one, the password alone logs in through that one.
+    kinds = login_kinds(ctx.root, webgui)
+    totp_used = bool(kinds) and all(kind in TOTP_TYPES for kind in kinds)
     ssh_group = text(ssh, 'group', 'admins') or 'admins'
     passwords_over_ssh = ctx.ssh_on and present(ssh, 'passwordauth')
     hashes = []

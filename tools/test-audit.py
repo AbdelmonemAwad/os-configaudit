@@ -467,6 +467,32 @@ planted('U4: the web GUI logging in through the Local Database alone',
         lambda r: setattr(r.find('system/webgui/authmode'), 'text', 'Local Database'), [('U4', 'root')])
 
 
+# OPNsense tries the servers of the list in its order and takes the first that accepts the login
+# (AuthenticationFactory::authenticate()): one beside a TOTP server that asks no code lets a
+# password alone in.
+def login_through(servers, extra=()):
+    def mutate(r):
+        for name, kind in extra:
+            server = sub(r.find('system'), 'authserver')
+            sub(server, 'refid', 'fixture%s' % kind.replace('-', ''))
+            sub(server, 'type', kind)
+            sub(server, 'name', name)
+        r.find('system/webgui/authmode').text = servers
+    return mutate
+
+
+for servers in ('Local Database,TOTP', 'TOTP,Local Database'):
+    planted('U4: %s - a password alone logs in through the Local Database' % servers, login_through(servers),
+            [('U4', 'root')])
+planted('U4: an LDAP server beside TOTP', login_through('TOTP,Directory', [('Directory', 'ldap')]), [('U4', 'root')])
+planted('not U4: an LDAP server with TOTP (ldap-totp) alone',
+        login_through('Directory OTP', [('Directory OTP', 'ldap-totp')]), [])
+planted('not U4: TOTP and LDAP with TOTP, every one asking a code',
+        login_through('TOTP,Directory OTP', [('Directory OTP', 'ldap-totp')]), [])
+planted('not U4: a name in the list that is no server, skipped as OPNsense skips it', login_through('TOTP,Gone'), [])
+planted('U4: no name in the list a server: no TOTP server to log in through', login_through('Gone'), [('U4', 'root')])
+
+
 def second_admin(r):
     group = r.find('system/group')
     group.find('member').text = '0,2003'
