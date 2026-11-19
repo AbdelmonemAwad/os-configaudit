@@ -1,0 +1,34 @@
+#!/bin/sh
+#-
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+#
+# Remove the Configuration Audit plugin: its files, its notice in OPNsense's status, its nightly run,
+# its place in the menu, the page as PHP compiled it, and its state in /var/db/os-configaudit - the
+# last result, the notice's file, the lock. Nothing of it runs between its runs, so there is nothing to
+# stop first. Kept: the settings in config.xml, as every OPNsense plugin keeps them.
+
+# the nightly run, the actions and the notice, then everything else src/ lays down
+rm -f /usr/local/etc/cron.d/configaudit
+rm -f /usr/local/opnsense/service/conf/actions.d/actions_configaudit.conf
+rm -f /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/ConfigAuditStatus.php
+rm -rf /usr/local/opnsense/scripts/configaudit
+# the menu file place-menu.sh wrote, which is not one of src/'s files
+rm -f /usr/local/opnsense/mvc/app/models/OPNsense/ConfigAudit/Menu/Menu.xml
+rmdir /usr/local/opnsense/mvc/app/models/OPNsense/ConfigAudit/Menu 2>/dev/null || true
+rm -rf /usr/local/opnsense/mvc/app/models/OPNsense/ConfigAudit
+rm -rf /usr/local/opnsense/mvc/app/controllers/OPNsense/ConfigAudit
+rm -rf /usr/local/opnsense/mvc/app/views/OPNsense/ConfigAudit
+rm -rf /usr/local/opnsense/mvc/app/library/OPNsense/ConfigAudit
+rm -rf /usr/local/share/os-configaudit
+rm -rf /var/db/os-configaudit
+service configd restart > /dev/null
+# PHP keeps them in its own temporary directory on 26.7 (/var/lib/php/tmp); /tmp is where they were.
+# And the page as PHP compiled it.
+rm -f /var/lib/php/tmp/opnsense_menu_cache.xml /var/lib/php/tmp/opnsense_acl_cache.json \
+    /tmp/opnsense_menu_cache.xml /tmp/opnsense_acl_cache.json
+find /var/lib/php/cache -maxdepth 1 -iname '*_views_opnsense_configaudit_*' -delete 2> /dev/null || true
+# cron without the nightly run
+configctl cron restart > /dev/null 2>&1 || true
+
+echo "Configuration Audit removed; its settings stay in config.xml"
