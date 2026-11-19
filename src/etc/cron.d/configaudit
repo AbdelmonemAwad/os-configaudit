@@ -1,0 +1,9 @@
+#-
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+#
+# Once a night, at 03:30 by the firewall's clock (settled point 6): the audit run and its result kept,
+# so the page opens on a fresh one, and a new high finding raised in OPNsense's notices. With the
+# nightly run turned off in Settings it finds that, and exits without running.
+
+30 3 * * * root /usr/local/opnsense/scripts/configaudit/audit.py run --nightly > /dev/null 2>&1
