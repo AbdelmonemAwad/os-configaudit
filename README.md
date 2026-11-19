@@ -21,7 +21,7 @@ A checklist run against the firewall's configuration - rules, NAT, administratio
 > Configuration Audit as a plugin of its own. No code has been written or moved into it, and there is no
 > release.~~
 >
-> **Written, not released (2026-11-20).** The first part is here: the audit, read only, its 26 checks,
+> **Written, not released (2026-11-19).** The first part is here: the audit, read only, its 26 checks,
 > the score, and a page with each finding and the OPNsense page that fixes it. It has not run on an
 > appliance yet: what was run is under [What is tested](#what-is-tested).
 
@@ -144,7 +144,7 @@ Each flag is read as OPNsense reads it: `isset()` flags are on when present, emp
 
 ## What is tested
 
-On 2026-11-20, from this branch, away from an appliance - the checks, run under Python 3.14, PHP 8.5 and
+On 2026-11-19, from this branch, away from an appliance - the checks, run under Python 3.14, PHP 8.5 and
 node 24 (pyflakes under Python 3.11):
 
 - **the audit** - `tools/test-audit.py`, 140 checks on `tools/fixtures/config.xml`, a configuration in
