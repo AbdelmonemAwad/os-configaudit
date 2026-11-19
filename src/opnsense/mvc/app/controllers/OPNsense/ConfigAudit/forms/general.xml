@@ -1,0 +1,24 @@
+<!--
+    SPDX-License-Identifier: BSD-2-Clause
+    Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+-->
+<form>
+    <field>
+        <id>configaudit.general.nightly</id>
+        <label>Run each night</label>
+        <type>checkbox</type>
+        <help>Run the audit at 03:30 each night, by the firewall's clock, so this page opens on a fresh result and a new high finding is raised in OPNsense's notices. The audit only reads the configuration: it changes nothing, and no traffic.</help>
+    </field>
+    <field>
+        <id>configaudit.general.outside</id>
+        <label>Also facing outside</label>
+        <type>select_multiple</type>
+        <help>Interfaces to check as facing outside, besides those that face outside already: an interface that takes its address from a provider - DHCP, PPPoE, PPP, PPTP, L2TP, DHCPv6, SLAAC, 6rd or 6to4 - or has a gateway set. Add a VPN, or a network whose hosts are not to be trusted.</help>
+    </field>
+    <field>
+        <id>configaudit.general.password_age</id>
+        <label>Old password (days)</label>
+        <type>text</type>
+        <help>A password set longer ago than this is shown, with no points. OPNsense records when a password is set through it; a password set before it recorded that is not judged.</help>
+    </field>
+</form>

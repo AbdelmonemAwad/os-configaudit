@@ -592,7 +592,8 @@ def link(check, ref):
 def view(result, checks, conf):
     """The page's view of a result: each finding with its group, severity, points and link, and
     whether it is accepted now; the score - 100 less the points of every finding not accepted, never
-    under 0 (settled point 3) - and the counts."""
+    under 0 (settled point 3) - the counts, and each check's page, for an accepted finding that is no
+    longer found."""
     weights = checks['weights']
     order = {c['id']: i for i, c in enumerate(checks['checks'])}
     counts = dict.fromkeys(SEVERITIES, 0)
@@ -619,7 +620,8 @@ def view(result, checks, conf):
            'trigger': result.get('trigger'), 'score': max(0, 100 - points), 'counts': counts,
            'accepted': accepted, 'findings': rows, 'outside': result.get('outside', []),
            'added': result.get('added', []), 'users': result.get('users', 0), 'xgs': result.get('xgs', False),
-           'notes': result.get('notes', []), 'nightly': conf['nightly']}
+           'notes': result.get('notes', []), 'nightly': conf['nightly'],
+           'links': {c['id']: c['link'] for c in checks['checks']}}
     return out
 
 

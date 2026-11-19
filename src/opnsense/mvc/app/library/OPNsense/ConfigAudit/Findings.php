@@ -1,0 +1,151 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: BSD-2-Clause
+ * Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+ */
+
+namespace OPNsense\ConfigAudit;
+
+/**
+ * The audit's answer (scripts/configaudit/audit.py, through configd) as the page may show it to the
+ * user asking. The findings are a map of the firewall's weak points, so a finding's object - a rule's
+ * uuid, an interface, a user's name - and its link are given only to a user who may open the page
+ * that fixes it (settled point 7); the finding itself, its check and its severity, are given to every
+ * user of the page. The cards get counts and no object at all.
+ *
+ * Nothing from the answer is passed on as it came: each field is checked for its form, and a link
+ * must be one of OPNsense's own pages, so nothing in it can reach the page as markup.
+ */
+class Findings
+{
+    const CHECK = '/^[A-Z][0-9]{1,2}$/';
+    const GROUP = '/^[a-z]{1,16}$/';
+    const LINK = '/^\/[A-Za-z0-9_.\/?=#-]{1,200}$/';
+    const SEVERITIES = ['high', 'medium', 'low', 'info'];
+
+    /**
+     * The findings of an answer, open or accepted, as this user may see them, in the answer's order
+     * @param array $answer audit.py's answer
+     * @param callable $mayOpen function (string $url): bool - ACL::isPageAccessible for the user
+     * @param bool $accepted the accepted findings rather than the open ones
+     * @return array rows for the grid
+     */
+    public static function rows($answer, $mayOpen, $accepted = false)
+    {
+        $rows = [];
+        foreach ((is_array($answer) ? ($answer['findings'] ?? []) : []) as $found) {
+            if (!is_array($found) || !empty($found['accepted']) !== $accepted) {
+                continue;
+            }
+            $check = (string)($found['check'] ?? '');
+            $severity = (string)($found['severity'] ?? '');
+            if (!preg_match(self::CHECK, $check) || !in_array($severity, self::SEVERITIES, true)) {
+                continue;
+            }
+            $ref = (string)($found['ref'] ?? '');
+            $link = self::link($found['link'] ?? '');
+            $visible = $link !== '' && $mayOpen($link);
+            $rows[] = [
+                'key' => $check . ':' . ($visible ? $ref : '#' . count($rows)),
+                'order' => count($rows),
+                'check' => $check,
+                'group' => preg_match(self::GROUP, (string)($found['group'] ?? '')) ? (string)$found['group'] : '',
+                'severity' => $severity,
+                'points' => (int)($found['points'] ?? 0),
+                'ref' => $visible ? $ref : '',
+                'hidden' => !$visible && $ref !== '',
+                'link' => $visible ? $link : '',
+                'count' => isset($found['count']) ? (int)$found['count'] : null,
+                'accepted' => $accepted,
+            ];
+        }
+        return $rows;
+    }
+
+    /**
+     * Whether this user may see the object of a finding of this check and object: its own link
+     * from the answer when the answer holds it, else the check's page
+     */
+    public static function visible($answer, $check, $ref, $mayOpen)
+    {
+        $link = '';
+        foreach ((is_array($answer) ? ($answer['findings'] ?? []) : []) as $found) {
+            if (is_array($found) && (string)($found['check'] ?? '') === $check && (string)($found['ref'] ?? '') === $ref) {
+                $link = self::link($found['link'] ?? '');
+                break;
+            }
+        }
+        if ($link === '') {
+            $link = self::link($answer['links'][$check] ?? '');
+        }
+        return $link !== '' && $mayOpen($link);
+    }
+
+    /**
+     * The open finding of this check and object in the answer, or null
+     */
+    public static function open($answer, $check, $ref)
+    {
+        foreach ((is_array($answer) ? ($answer['findings'] ?? []) : []) as $found) {
+            if (
+                is_array($found) && empty($found['accepted']) && (string)($found['check'] ?? '') === $check &&
+                (string)($found['ref'] ?? '') === $ref
+            ) {
+                return $found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What the cards and the quiet lines show: the score, counts, when, the notes - no object
+     */
+    public static function summary($answer)
+    {
+        if (!is_array($answer) || !in_array($answer['status'] ?? '', ['ok', 'none'], true)) {
+            return ['status' => 'error'];
+        }
+        $out = [
+            'status' => $answer['status'],
+            'nightly' => !empty($answer['nightly']),
+            'xgs' => !empty($answer['xgs']),
+        ];
+        if ($answer['status'] === 'none') {
+            return $out;
+        }
+        $counts = [];
+        foreach (self::SEVERITIES as $severity) {
+            $counts[$severity] = (int)($answer['counts'][$severity] ?? 0);
+        }
+        $notes = [];
+        foreach ((array)($answer['notes'] ?? []) as $note) {
+            if (is_array($note) && preg_match('/^[a-z_]{1,32}$/', (string)($note['code'] ?? ''))) {
+                $notes[] = ['code' => (string)$note['code'], 'count' => (int)($note['count'] ?? 0)];
+            }
+        }
+        $keys = function ($list) {
+            return array_values(array_filter(array_map('strval', (array)$list), function ($key) {
+                return preg_match('/^[a-z][a-z0-9_]{0,31}$/', $key) === 1;
+            }));
+        };
+        return $out + [
+            'time' => (int)($answer['time'] ?? 0),
+            'seconds' => (float)($answer['seconds'] ?? 0),
+            'trigger' => ($answer['trigger'] ?? '') === 'nightly' ? 'nightly' : 'now',
+            'score' => max(0, min(100, (int)($answer['score'] ?? 0))),
+            'counts' => $counts,
+            'accepted' => (int)($answer['accepted'] ?? 0),
+            'users' => (int)($answer['users'] ?? 0),
+            'outside' => $keys($answer['outside'] ?? []),
+            'added' => $keys($answer['added'] ?? []),
+            'notes' => $notes,
+        ];
+    }
+
+    private static function link($value)
+    {
+        $value = (string)$value;
+        return preg_match(self::LINK, $value) ? $value : '';
+    }
+}
