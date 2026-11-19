@@ -90,7 +90,7 @@ others. Weights: H 15, M 5, L 1, I 0.
 | U2 | a password hash neither bcrypt nor SHA-512 crypt | M | the same |
 | U3 | no password policy, or one with no minimum length | L | System: Access: Servers |
 | U4 | an administrator (`page-all`, of their own or by a group) without a TOTP seed, or a web GUI that logs in through a server asking no code - the Local Database beside a TOTP server included, as OPNsense takes the first server that accepts | M | System: Access: Users |
-| U5 | a user of the SSH group with no key while SSH takes passwords | L | the same |
+| U5 | a user who can log in over SSH - root with root's login on, or an administrator with a shell, as sshd lets in the group wheel alone - with no key, while SSH takes passwords and the login list takes a password alone | L | the same |
 | U6 | a DSA key, or an RSA key under 2048 bits, read from the key's own encoding | M | the same |
 | U7 | a password set longer ago than Settings' age (when OPNsense recorded it) | I | the same |
 | U8 | API keys of root, or of a user disabled or expired | L | the same |
@@ -99,7 +99,9 @@ others. Weights: H 15, M 5, L 1, I 0.
 
 Each flag is read as OPNsense reads it: `isset()` flags are on when present, empty or not, so
 `<disableconsolemenu/>` protects the console; `!empty()` flags are off when empty or 0, so an empty
-`<blockpriv/>` blocks nothing.
+`<blockpriv/>` blocks nothing. A user belongs to a group by the group's member list alone, and the web
+GUI, SSH and the console log in through the same list of servers (System: Settings: Administration,
+Authentication), each tried in its order until one accepts.
 
 ## What it does not do
 

@@ -558,22 +558,29 @@ def check_users(ctx, find, thresholds, conf, now, notes):
     # A second factor holds only when every server of the list asks for a code: with the Local
     # Database or any other server beside a TOTP one, the password alone logs in through that one.
     kinds = login_kinds(ctx.root, webgui)
-    totp_used = bool(kinds) and all(kind in TOTP_TYPES for kind in kinds)
-    ssh_group = text(ssh, 'group', 'admins') or 'admins'
-    passwords_over_ssh = ctx.ssh_on and present(ssh, 'passwordauth')
+    password_alone = any(kind not in TOTP_TYPES for kind in kinds)
+    totp_used = bool(kinds) and not password_alone
+    # SSH takes a password through the same list (the sshd PAM service is Auth/Services/System.php's,
+    # which reads system/webgui/authmode too), so a password alone only through a server asking no
+    # code; and it lets in the group wheel alone (openssh.inc: AllowGroups wheel - nothing reads
+    # system/ssh/group), root only with PermitRootLogin.
+    passwords_over_ssh = ctx.ssh_on and present(ssh, 'passwordauth') and password_alone
+    root_over_ssh = present(ssh, 'permitrootlogin')
     hashes = []
     for user in ctx.root.findall('system/user'):
         name, uid, secret = text(user, 'name'), text(user, 'uid'), text(user, 'password')
         if not name:
             continue
+        # a member of a group by its member list alone (auth.inc: local_user_get_groups())
         groups = {g for g, uids in members.items() if uid and uid in uids}
-        if text(user, 'groupname'):
-            groups.add(text(user, 'groupname'))
         privs = set(items(' '.join(p.text or '' for p in user.findall('priv'))))
         for group in groups:
             privs |= privileges.get(group, set())
         admin = 'page-all' in privs or uid == '0'
         active = not filled(user, 'disabled') and not expired(text(user, 'expires'), now)
+        # in wheel, with an account sshd knows: root, and an administrator with a shell set - OPNsense
+        # makes no account for another user without one (auth.inc: local_user_set())
+        ssh_login = bool(secret) and (root_over_ssh if uid == '0' else admin and filled(user, 'shell'))
         if secret and '\n' not in secret:
             hashes.append((name, secret))
             if not secret.startswith(('$2y$', '$2b$', '$6$')):
@@ -581,7 +588,7 @@ def check_users(ctx, find, thresholds, conf, now, notes):
         if active and admin and (not filled(user, 'otp_seed') or not totp_used):
             find('U4', name)
         keys = ssh_keys(text(user, 'authorizedkeys'))
-        if active and passwords_over_ssh and ssh_group in groups and not keys:
+        if active and passwords_over_ssh and ssh_login and not keys:
             find('U5', name)
         for kind, blob in keys:
             if kind == 'ssh-dss':

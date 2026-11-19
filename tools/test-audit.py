@@ -506,13 +506,48 @@ planted('U4: a member of admins with a seed passes; one with page-all of its own
         'one and one who is no administrator are not', second_admin, [('U4', 'admin3')])
 
 
-def ssh_user_without_key(r):
-    ssh_on(r)
-    sub(r.find('system/ssh'), 'passwordauth', '1')
+# SSH lets in the group wheel alone - root, and the administrators OPNsense made an account for, those
+# with a shell - and takes their password through the web GUI's list of servers (the System service).
+def ssh_passwords(servers='Local Database', root=False, *users):
+    def mutate(r):
+        ssh_on(r)
+        sub(r.find('system/ssh'), 'passwordauth', '1')
+        if root:
+            sub(r.find('system/ssh'), 'permitrootlogin', '1')
+        r.find('system/webgui/authmode').text = servers
+        for fields in users:
+            user(r, **fields)
+    return mutate
 
 
-planted('U5: root in admins, the SSH group, with no key while SSH takes passwords', ssh_user_without_key,
-        [('M6', ''), ('U5', 'root')])
+planted('U5: root with no key, SSH taking root and passwords, and the Local Database in the list',
+        ssh_passwords(root=True), [('M5', ''), ('M6', ''), ('U4', 'root'), ('U5', 'root')])
+planted('not U5: root while SSH lets no root in', ssh_passwords(), [('M6', ''), ('U4', 'root')])
+planted('not U5: TOTP alone in the list: a password over SSH asks for the code too', ssh_passwords('TOTP', True),
+        [('M5', ''), ('M6', '')])
+planted('U5: an administrator by a page-all of their own, with a shell and no key',
+        ssh_passwords('Local Database', False, {'name': 'admin5', 'uid': '2020', 'priv': 'page-all', 'shell': '/bin/sh'}),
+        [('M6', ''), ('U4', 'root'), ('U4', 'admin5'), ('U5', 'admin5')])
+planted('not U5: an administrator with no shell - OPNsense makes no account for sshd',
+        ssh_passwords('Local Database', False, {'name': 'admin6', 'uid': '2021', 'priv': 'page-all'}),
+        [('M6', ''), ('U4', 'root'), ('U4', 'admin6')])
+planted('not U5: a user with a shell who is no administrator - not in wheel',
+        ssh_passwords('Local Database', False, {'name': 'viewer2', 'uid': '2022', 'priv': 'page-dashboard-all',
+                                               'shell': '/bin/sh'}),
+        [('M6', ''), ('U4', 'root')])
+planted('not U4, not U5: the old groupname of admins, no member of it, is no administrator',
+        ssh_passwords('Local Database', False, {'name': 'formerly', 'uid': '2023', 'groupname': 'admins',
+                                               'shell': '/bin/sh'}),
+        [('M6', ''), ('U4', 'root')])
+
+
+def ssh_group_elsewhere(r):
+    ssh_passwords(root=True)(r)
+    r.find('system/ssh/group').text = 'operators'
+
+
+planted('U5: system/ssh/group is read by nothing - another group there changes nothing', ssh_group_elsewhere,
+        [('M5', ''), ('M6', ''), ('U4', 'root'), ('U5', 'root')])
 planted('U6: a 1024-bit RSA key', lambda r: user(r, 'u-rsa', '2007', authorizedkeys=b64(rsa_line(1024))),
         [('U6', 'u-rsa')])
 planted('U6: a DSA key, after an Ed25519 one',
