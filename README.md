@@ -200,7 +200,7 @@ node 24 (pyflakes under Python 3.11):
   outside, those hidden from the user counted; the notes; every value written as text, markup in one
   shown and never run; Accept asked first and not offered on a hidden object; no Copy on the accepted
   findings; Run;
-- **the installation** - `tools/test-install.py`, 26 checks in a temporary root: every file laid down
+- **the installation** - `tools/test-install.py`, 27 checks in a temporary root: every file laid down
   with its mode and taken away by the removal and by the package's, the menu at XGS 63 or under System,
   nothing copied with a syntax error, the compiled page thrown away and no other page's, nothing done by
   the package's removal in an upgrade;
