@@ -21,7 +21,8 @@ OPNsense's own reader takes. A finding names its check, an object - a rule's or 
 uuid, an interface's key, a user's name - and the page that fixes it: never a password hash, a key,
 an API secret, a description or an address. The hashes go to pwcheck.php on its standard input,
 never on a command line where ps would show them, and come back as "factory" or "not". The result
-is kept in /var/db/os-configaudit (0750), and the system log gets counts only.
+is kept in /var/db/os-configaudit (0750), and the system log (System: Log Files: General) gets
+counts only.
 
 The checks are the 26 of phase 0 (exec-new-p0/os-configaudit-p0.md, settled 2026-11-18): their
 logic is here, their weights, texts, links, thresholds and on/off in checks.json.
@@ -782,11 +783,18 @@ def notice(pending, now_high, when):
     write_json('notice.json', {'pending': pending, 'unseen': len(pending), 'time': when})
 
 
+# The program name the line is logged under. syslog-ng files a line by matching its program name as an
+# unanchored pattern, so "configaudit" went to the Audit log beside the logins - it contains "audit",
+# and "config" is a filter too. "cfgcheck" matches none of OPNsense's filters, and the message names
+# the plugin.
+LOG_NAME = 'cfgcheck'
+
+
 def log(message):
     if syslog is None:
         return
-    syslog.openlog('configaudit', syslog.LOG_PID, syslog.LOG_DAEMON)
-    syslog.syslog(syslog.LOG_NOTICE, message)
+    syslog.openlog(LOG_NAME, syslog.LOG_PID, syslog.LOG_DAEMON)
+    syslog.syslog(syslog.LOG_NOTICE, 'Configuration Audit: ' + message)
 
 
 # --- the commands ---------------------------------------------------------------------------------

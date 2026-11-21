@@ -59,9 +59,11 @@ class Recorder:
     LOG_PID = LOG_DAEMON = LOG_NOTICE = 0
     lines = []
 
-    @staticmethod
-    def openlog(*args):
-        pass
+    names = []
+
+    @classmethod
+    def openlog(cls, name, *args):
+        cls.names.append(name)
 
     @classmethod
     def syslog(cls, priority, message):
@@ -811,8 +813,16 @@ audit.run(path)
 check('a high finding fixed, then back: raised again', audit.read_json('notice.json')['pending'], ['R1:' + R1])
 everything = ' '.join(Recorder.lines)
 check('the system log: one line a run, counts only',
-      (len(Recorder.lines), all(m.startswith('score ') for m in Recorder.lines), 'root' in everything,
-       R1 in everything, 'wan' in everything), (5, True, False, False, False))
+      (len(Recorder.lines), all(m.startswith('Configuration Audit: score ') for m in Recorder.lines),
+       'root' in everything, R1 in everything, 'wan' in everything), (5, True, False, False, False))
+# OPNsense 26.7.9's syslog-ng program filters (its syslog-ng.conf.d, plain names): a program name holding
+# one of them is filed in that log - "configaudit" went to the Audit log.
+FILTERS = ('acme.sh', 'api', 'audit', 'bgpd', 'captiveportal', 'charon', 'config', 'configd.py', 'dhcrelay',
+           'dnsmasq', 'dpinger', 'filterlog', 'firewall', 'hostwatch', 'kea', 'kernel', 'lighttpd', 'monit',
+           'ntp', 'olsrd', 'openvpn', 'ospfd', 'pkg', 'routed', 'suricata', 'unbound', 'wireguard', 'xgs',
+           'zebra', 'npu', 'octep')
+check('the system log: under a program name no OPNsense log filter takes',
+      (set(Recorder.names), [f for f in FILTERS if f in audit.LOG_NAME]), ({audit.LOG_NAME}, []))
 write(faulty(nightly='0'), 'live.xml')
 kept_last = open(audit.state('last.json'), 'rb').read()
 check('the nightly run, turned off in Settings: skipped, nothing kept', (audit.run(path, nightly=True),

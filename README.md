@@ -65,7 +65,8 @@ page:
 Nothing in what the audit shows, keeps or logs is a password hash, a key, an API secret, a TOTP seed, a
 description or an address. The hashes go to `pwcheck.php` on its standard input - never on a command
 line, where `ps` would show them - and come back as `factory` or `not`. The result is kept in
-`/var/db/os-configaudit` (0750, root's), and the system log gets one line a run, of counts.
+`/var/db/os-configaudit` (0750, root's), and the system log gets one line a run, of counts: in
+**System: Log Files: General**, as `cfgcheck`, the line beginning "Configuration Audit: score".
 
 ## The checks
 
@@ -160,7 +161,7 @@ Authentication), each tried in its order until one accepts.
 On 2026-11-19, from this branch, away from an appliance - the checks, run under Python 3.14, PHP 8.5 and
 node 24 (pyflakes under Python 3.11):
 
-- **the audit** - `tools/test-audit.py`, 180 checks on `tools/fixtures/config.xml`, a configuration in
+- **the audit** - `tools/test-audit.py`, 181 checks on `tools/fixtures/config.xml`, a configuration in
   OPNsense 26.7.9's shape made clean (every address a documentation one, every hash, seed and key made
   up): clean, no finding and a score of 100; then each fault planted in a copy, found once under its check
   with its object and link and nothing else found - every check, and the cases that must not be found
