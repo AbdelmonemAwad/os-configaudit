@@ -365,6 +365,23 @@ check('Accepted empty: none, a search, a row, none again, a failed call',
         return element('ca-accepted-empty').shown ? element('ca-accepted-empty').text : null;
     }), [NONE_ACCEPTED, null, null, NONE_ACCEPTED, null]);
 
+/* a delete in Accepted (fewer rows than its last load): the status and Findings read again, Accepted not */
+const acceptedLoad = rows => {
+    asked.length = 0;
+    const before = [element('grid-findings').reloads || 0, element('grid-accepted').reloads || 0];
+    acceptedGrid.options.requestHandler({searchPhrase: ''});
+    acceptedGrid.options.responseHandler({rows: rows, total: rows.length});
+    return [asked.filter(a => a[1] === '/api/configaudit/service/status').length,
+        (element('grid-findings').reloads || 0) - before[0], (element('grid-accepted').reloads || 0) - before[1]];
+};
+check('Accepted: two rows, then the same two, then one after a delete, then a failed call',
+    [acceptedLoad([{}, {}]), acceptedLoad([{}, {}]), acceptedLoad([{}]), (() => {
+        asked.length = 0;
+        acceptedGrid.options.responseHandler({status: 'failed'});
+        return [asked.length, 0, 0];
+    })()],
+    [[0, 0, 0], [0, 0, 0], [1, 1, 0], [0, 0, 0]]);
+
 /* each tab's explanation: a help block hidden until full help is on, and the tab's switch for it */
 const markup = volt.split('</script>')[1];
 check('the explanations: help blocks, hidden until full help is on',

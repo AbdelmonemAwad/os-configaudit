@@ -307,6 +307,25 @@
             }
         });
 
+        /* Accepted's grid: its empty line, and a delete there puts a finding back among the open ones, so
+           fewer rows than its last load reads the status and Findings again - the cards, the score and
+           the Findings empty line follow it without a Refresh. Its own grid is not reloaded here. */
+        const accepted_options = empty_by_grid('#ca-accepted-empty', "{{ lang._('No finding is accepted: Accept on a finding in Findings puts it here.') }}");
+        const accepted_empty = accepted_options.responseHandler;
+        let accepted_rows = null;
+        accepted_options.responseHandler = function (response) {
+            const rows = response && Array.isArray(response.rows) ? response.rows : null;
+            const total = rows === null ? null : Number(response.total !== undefined ? response.total : rows.length);
+            if (total !== null && accepted_rows !== null && total < accepted_rows) {
+                refresh();
+                $('#grid-findings').bootgrid('reload');
+            }
+            if (total !== null) {
+                accepted_rows = total;
+            }
+            return accepted_empty(response);
+        };
+
         $('#grid-accepted').UIBootgrid({
             search: '/api/configaudit/settings/search_accepted',
             get: '/api/configaudit/settings/get_accepted/',
@@ -319,7 +338,7 @@
                     }
                 }
             },
-            options: Object.assign(empty_by_grid('#ca-accepted-empty', "{{ lang._('No finding is accepted: Accept on a finding in Findings puts it here.') }}"), {
+            options: Object.assign(accepted_options, {
                 selection: false,
                 formatters: {
                     check: function (column, row) {

@@ -63,6 +63,7 @@ page:
   the age at which a password is shown as old (365 days). Findings and Accepted each say in one line what
   they show; how a finding is scored and shown, and what accepting one does, are in the full help, the
   switch at the end of that line. An empty grid says why: nothing open after a run, nothing accepted.
+  A delete in Accepted reads the cards and Findings again, so the finding is shown open without a Refresh.
 
 Nothing in what the audit shows, keeps or logs is a password hash, a key, an API secret, a TOTP seed, a
 description or an address. The hashes go to `pwcheck.php` on its standard input - never on a command
