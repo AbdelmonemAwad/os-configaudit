@@ -16,7 +16,11 @@
  * count, a link made only of what the API
  * gave and every value written as text, so markup in one is shown and never run; Accept, asked
  * first, then sent with the finding's check and object as they are, and not offered on a finding
- * whose object is hidden; no Copy on the accepted findings; Run.
+ * whose object is hidden; no Copy on the accepted findings; Run. And the page's standard (2026-11-22): the
+ * line that says Findings is empty after a run - not before one, not with a finding open, not when the
+ * answer cannot be read - and the one that says Accepted is empty, from each load of its own grid (none,
+ * a search that found none, a row, none again, a call that failed); each tab's explanation a help block,
+ * hidden until full help is on, with the tab's own switch.
  *
  *   node tools/test-page.js
  */
@@ -339,8 +343,36 @@ check('medium and low only: the score amber, High green', cards().map(c => c.cls
 status(Object.assign({}, run, {score: 100, counts: {high: 0, medium: 0, low: 0, info: 1}, outside: []}));
 check('nothing that costs points: the score green; no interface outside said', [cards().map(c => c.cls),
     element('ca-outside').text], [['ok', 'ok', '', ''], 'Interfaces facing outside: none.']);
+const CLEAN = 'No finding is open: every check passed, or what it found is accepted.';
+const clean = () => (element('ca-clean').shown ? element('ca-clean').text : null);
+check('a finding open, informational only: Findings not said to be empty', clean(), null);
+status(Object.assign({}, run, {score: 100, counts: {high: 0, medium: 0, low: 0, info: 0}}));
+check('nothing open after a run: Findings said to be empty, and why', clean(), CLEAN);
+status({status: 'none', nightly: true, xgs: false});
+check('... not before any run, where the note to run it is shown', [clean(), element('ca-none').shown], [null, true]);
+status(Object.assign({}, run, {score: 100, counts: {high: 0, medium: 0, low: 0, info: 0}}));
+status({status: 'error'});
+check('... nor when the answer cannot be read', clean(), null);
 status({status: 'error'});
 check('an answer that cannot be read: one red card', cards().map(c => [c.cls, c.value]), [['bad', 'Its result could not be read.']]);
+
+/* Accepted empty: from each load of its own grid - after a delete too */
+const NONE_ACCEPTED = 'No finding is accepted: Accept on a finding in Findings puts it here.';
+check('Accepted empty: none, a search, a row, none again, a failed call',
+    [['', {rows: []}], ['fw_', {rows: []}], ['', {rows: [{}]}], ['', {rows: []}], ['', {status: 'failed'}]].map(([phrase, answer]) => {
+        acceptedGrid.options.requestHandler({searchPhrase: phrase});
+        acceptedGrid.options.responseHandler(answer);
+        return element('ca-accepted-empty').shown ? element('ca-accepted-empty').text : null;
+    }), [NONE_ACCEPTED, null, null, NONE_ACCEPTED, null]);
+
+/* each tab's explanation: a help block hidden until full help is on, and the tab's switch for it */
+const markup = volt.split('</script>')[1];
+check('the explanations: help blocks, hidden until full help is on',
+    (markup.match(/<div [^>]*data-for="help_for_[a-z]+"[^>]*>/g) || []),
+    ['<div class="hidden text-muted ca-note" data-for="help_for_findings">',
+        '<div class="hidden text-muted ca-note" data-for="help_for_accepted">']);
+check('... each tab with its own full help switch', (markup.match(/id="show_all_help_[a-z]+"/g) || []),
+    ['id="show_all_help_findings"', 'id="show_all_help_accepted"']);
 
 /* the formatters */
 const f = findingsGrid.options.formatters;

@@ -30,6 +30,9 @@
     }
     .ca-note { padding: 0 15px 10px; }
     .ca-foot { padding: 0 15px 15px; }
+    /* each tab's one line of context; the full help switch at the end of the line */
+    .ca-bar { padding: 10px 15px; }
+    .ca-bar .pull-right > * { margin-inline-start: 6px; }
     /* a finding's advice, under its title, in the row's own cell */
     .ca-advice { display: block; font-size: 12px; opacity: 0.75; white-space: normal; }
     .ca-title { white-space: normal; }
@@ -141,6 +144,7 @@
         function draw(data) {
             const $cards = $('#ca-cards').empty();
             $('#ca-notes').empty();
+            $('#ca-clean').hide();
             if (!data || data.status === 'error') {
                 $cards.append(card('bad', 'fa-check-square-o', "{{ lang._('Configuration Audit') }}",
                     "{{ lang._('Its result could not be read.') }}", ''));
@@ -188,6 +192,31 @@
                     $('#ca-notes').append($('<div class="text-warning"/>').text(plain(note_text[note.code]).replace('%s', count(note.count))));
                 }
             });
+            /* Findings empty after a run: why - the grid lists the open findings the status counts */
+            empty_line('#ca-clean', !open, "{{ lang._('No finding is open: every check passed, or what it found is accepted.') }}");
+        }
+
+        /* the line beside a grid that says why it is empty, shown only while it is */
+        function empty_line(target, empty, text) {
+            $(target).text(plain(text)).toggle(!!empty);
+        }
+
+        /* the same line for a grid the page edits: decided from the grid's own answer each time it loads -
+           after a delete too - and not shown when a search phrase found nothing, or when the answer is not
+           a list of rows (a call that failed) */
+        function empty_by_grid(target, text) {
+            let phrase = '';
+            return {
+                requestHandler: function (request) {
+                    phrase = request && request.searchPhrase ? String(request.searchPhrase) : '';
+                    return request;
+                },
+                responseHandler: function (response) {
+                    const rows = response && Array.isArray(response.rows) ? response.rows : null;
+                    empty_line(target, !phrase && rows !== null && !rows.length, text);
+                    return response;
+                }
+            };
         }
 
         function refresh() {
@@ -290,7 +319,7 @@
                     }
                 }
             },
-            options: {
+            options: Object.assign(empty_by_grid('#ca-accepted-empty', "{{ lang._('No finding is accepted: Accept on a finding in Findings puts it here.') }}"), {
                 selection: false,
                 formatters: {
                     check: function (column, row) {
@@ -307,7 +336,7 @@
                             '<span class="text-muted">' + $('<span/>').text(plain("{{ lang._('not found by the last run') }}")).html() + '</span>';
                     }
                 }
-            }
+            })
         });
 
         /* Run now: the checks run, the result kept */
@@ -372,6 +401,15 @@
 
 <div class="tab-content content-box">
     <div id="findings" class="tab-pane active">
+        <div class="ca-bar clearfix">
+            <span class="pull-right">
+                <span><i class="fa fa-info-circle fa-sm fa-fw text-primary"></i> <small>{{ lang._('full help') }}</small> <a href="#"><i class="fa fa-toggle-off fa-fw text-danger" id="show_all_help_findings"></i></a></span>
+            </span>
+            <span class="text-muted">{{ lang._('What the last run of the audit found, each with the page of OPNsense that fixes it.') }}</span>
+        </div>
+        <div class="hidden text-muted ca-note" data-for="help_for_findings">
+            {{ lang._('Each finding names its check, the object it is about and the page of OPNsense that fixes it. The score is 100 less 15 points for each high finding, 5 for each medium and 1 for each low; information costs nothing, and an accepted finding is left out. The object is shown only where you may open that page. Passwords are judged by their hashes alone: whether one is still the factory password, the kind of hash, and when it was set; no other password is tried.') }}
+        </div>
         <table id="grid-findings" class="table table-condensed table-hover table-striped table-responsive">
             <thead>
                 <tr>
@@ -390,14 +428,21 @@
         <div id="ca-none" class="text-muted ca-note" style="display: none;">
             {{ lang._('The audit has not run yet: Run now, or wait for the nightly run.') }}
         </div>
-        <div class="text-muted ca-note">
-            {{ lang._('Each finding names its check, the object it is about and the page of OPNsense that fixes it. The score is 100 less 15 points for each high finding, 5 for each medium and 1 for each low; information costs nothing, and an accepted finding is left out. The object is shown only where you may open that page. Passwords are judged by their hashes alone: whether one is still the factory password, the kind of hash, and when it was set; no other password is tried.') }}
-        </div>
+        <div id="ca-clean" class="text-muted ca-note" style="display: none;"></div>
         <div class="ca-foot">
             <button id="runAct" class="btn btn-primary" type="button"><b>{{ lang._('Run now') }}</b> <i id="ca-run-progress"></i></button>
         </div>
     </div>
     <div id="accepted" class="tab-pane">
+        <div class="ca-bar clearfix">
+            <span class="pull-right">
+                <span><i class="fa fa-info-circle fa-sm fa-fw text-primary"></i> <small>{{ lang._('full help') }}</small> <a href="#"><i class="fa fa-toggle-off fa-fw text-danger" id="show_all_help_accepted"></i></a></span>
+            </span>
+            <span class="text-muted">{{ lang._('The findings accepted as choices made on purpose, left out of the score.') }}</span>
+        </div>
+        <div class="hidden text-muted ca-note" data-for="help_for_accepted">
+            {{ lang._('A finding accepted with Accept, for a choice made on purpose: it stays out of the score and the cards while its row is here. Deleting the row counts it again.') }}
+        </div>
         <table id="grid-accepted" class="table table-condensed table-hover table-striped" data-editDialog="DialogAccepted">
             <thead>
                 <tr>
@@ -413,9 +458,7 @@
             <tbody></tbody>
             <tfoot></tfoot>
         </table>
-        <div class="text-muted ca-note">
-            {{ lang._('A finding accepted with Accept, for a choice made on purpose: it stays out of the score and the cards while its row is here. Deleting the row counts it again.') }}
-        </div>
+        <div id="ca-accepted-empty" class="text-muted ca-note" style="display: none;"></div>
     </div>
     <div id="settings" class="tab-pane">
         {{ partial("layout_partials/base_form", ['fields': generalForm, 'id': 'frm_general', 'apply_btn_id': 'applyAct']) }}

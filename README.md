@@ -60,7 +60,9 @@ page:
   sentence and nothing of the finding, and OPNsense shows it only to a user who may open the page;
 - **the cards and tabs** - Score, High, Medium (with low and information), Last run; then Findings,
   Accepted and Settings: the nightly run, interfaces to count as facing outside besides those found, and
-  the age at which a password is shown as old (365 days).
+  the age at which a password is shown as old (365 days). Findings and Accepted each say in one line what
+  they show; how a finding is scored and shown, and what accepting one does, are in the full help, the
+  switch at the end of that line. An empty grid says why: nothing open after a run, nothing accepted.
 
 Nothing in what the audit shows, keeps or logs is a password hash, a key, an API secret, a TOTP seed, a
 description or an address. The hashes go to `pwcheck.php` on its standard input - never on a command
