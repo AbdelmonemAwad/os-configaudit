@@ -22,8 +22,11 @@ A checklist run against the firewall's configuration - rules, NAT, administratio
 > release.~~
 >
 > **Written, not released (2026-11-19).** The first part is here: the audit, read only, its 26 checks,
-> the score, and a page with each finding and the OPNsense page that fixes it. It has not run on an
-> appliance yet: what was run is under [What is tested](#what-is-tested).
+> the score, and a page with each finding and the OPNsense page that fixes it. ~~It has not run on an
+> appliance yet~~: what was run is under [What is tested](#what-is-tested).
+>
+> **Tried on two appliances (2026-11-21 to 2026-11-30).** Installed, run, read through its page's API
+> and removed on the second XGS 3300 and the XGS 136; not yet opened in a browser, and not released.
 
 <p align="center"><b>Contents:</b> <a href="#what-it-does">What it does</a> &middot; <a href="#the-checks">The checks</a> &middot; <a href="#what-it-does-not-do">What it does not do</a> &middot; <a href="#limits">Limits</a> &middot; <a href="#not-yet-and-why">Not yet, and why</a> &middot; <a href="#what-is-tested">What is tested</a> &middot; <a href="#installation">Installation</a> &middot; <a href="#updates">Updates</a> &middot; <a href="#where-it-fits">Where it fits</a> &middot; <a href="#licence">Licence</a></p>
 
@@ -152,17 +155,18 @@ Authentication), each tried in its order until one accepts.
 
 ## Not yet, and why
 
-- **the page on an appliance and in a browser** - everything below ran away from an appliance; the page
-  has not been opened in either theme or language, and its photographs are to be taken on the lab's
-  appliances.
+- **the page in a browser** - the plugin ran on two appliances and its page's API was read there (under
+  [What is tested](#what-is-tested)), but the page has not been opened in a browser, in either theme or
+  language, and its photographs are still to be taken on the lab's appliances.
+- **a plain OPNsense** - not installed on one yet.
 - **the services of other plugins** - UPnP, SNMP and the like: each needs its plugin's model read, the
   plan's next part.
 - **a notice by mail** - through os-netreport's alerts, later; OPNsense's own notice is phase 1's.
 
 ## What is tested
 
-On 2026-11-19, from this branch, away from an appliance - the checks, run under Python 3.14, PHP 8.5 and
-node 24 (pyflakes under Python 3.11):
+Away from an appliance - the checks, first on 2026-11-19 and again on 2026-11-29 and 2026-11-30 on this
+code, run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Python 3.11):
 
 - **the audit** - `tools/test-audit.py`, 181 checks on `tools/fixtures/config.xml`, a configuration in
   OPNsense 26.7.9's shape made clean (every address a documentation one, every hash, seed and key made
@@ -198,19 +202,21 @@ node 24 (pyflakes under Python 3.11):
   accepted finding's dialog editing its description, never its check or object;
 - **the notice** - `tools/test-status.php`, 9 checks: no notice without an unseen finding or without
   the plugin, the warning and its fixed sentence, the page it opens, its X;
-- **the page's script** - `tools/test-page.js`, 40 checks under node with a stand-in jQuery: the cards
+- **the page's script** - `tools/test-page.js`, 48 checks under node with a stand-in jQuery: the cards
   before a reading, before any run, after one and when the answer cannot be read; the interfaces facing
   outside, those hidden from the user counted; the notes; every value written as text, markup in one
   shown and never run; Accept asked first and not offered on a hidden object; no Copy on the accepted
-  findings; Run;
+  findings; a finding deleted from the accepted ones shown open again; the explanations behind the
+  page's full help, and each empty grid saying why it is empty; Run;
 - **the installation** - `tools/test-install.py`, 27 checks in a temporary root: every file laid down
   with its mode and taken away by the removal and by the package's, the menu at XGS 63 or under System,
   nothing copied with a syntax error, the compiled page thrown away and no other page's, nothing done by
   the package's removal in an upgrade;
 - **the self-update** - `tools/test-self-update.py`, 53 checks, as os-blocklists has it, and a
   repository with no release said as none, not as a failure;
-- **the strings** - `tools/check-strings.py`: each of the 118 strings the GUI shows is in `source.json`;
-  24 have their Arabic in opnsense-arabic already, the other 94 wait for it there;
+- **the strings** - `tools/check-strings.py`: each of the 123 strings the GUI shows is in `source.json`;
+  25 have their Arabic in opnsense-arabic already, the other 98 come with its pull request for this
+  plugin, against which all 123 have their Arabic;
 - **the rest** - every installed file removed by the uninstaller (`tools/check-uninstall.sh`), the map of
   the checks' texts current (`tools/gen-data-strings.py --check`), `php -l`, `py_compile` and pyflakes,
   `sh -n`, `node --check`, XML and JSON, nothing private, no Arabic in the code, the copyright line, and
@@ -219,10 +225,74 @@ node 24 (pyflakes under Python 3.11):
 On the appliances, before this code: phase 0's lab ran a prototype of these checks on the second XGS
 3300 and the XGS 136 (OPNsense 26.7.9_1, 2026-11-18): it read `config.xml` in 0.16 to 0.20 s and left it
 as it was (its checksum and the number of its backups), its output held no hash and no key, and in a
-copy of each configuration with eight faults planted it found each once. This plugin's own code has not
-run on an appliance yet.
+copy of each configuration with eight faults planted it found each once.
 
-Not tested: the plugin on an appliance or a plain OPNsense, and the page in a browser.
+On the appliances, this plugin - the second XGS 3300 and the XGS 136, both on OPNsense 26.7.9_1 with
+os-xgs-npu 0.2.0-alpha.1.3. Each time it was installed as an owner installs it: the tree copied to the
+box and `install/install.sh` run, on a box with no copy of the plugin and no settings of it in
+`config.xml`. Each box was put back afterwards
+and os-xgs-npu's own check passed on it (10 passed, 0 failed and 1 that does not apply to the box on the
+3300; 15, 0 and 1 on the 136).
+
+- **2026-11-21, an earlier version** (install, Run now, the copies, the notice, two runs at once, a
+  limited user, Settings, the links, Accept, the night's run, removal and the package): two faults found
+  and fixed here. The run's line in the system log was filed under System: Log Files: Audit, because
+  syslog-ng's audit and config filters match the program name configaudit; it is now filed under `cfgcheck` in the
+  general log. And `pkg delete` printed 15 `unlinkat` lines, because the package's own removal took away
+  its directories before pkg did; it now leaves them to pkg. Both points passed again after the fix.
+- **2026-11-29 and 2026-11-30** - on 2026-11-29 on both boxes, a version that differs from this code
+  only in the self-update's answer when there is no release; then this code, on 2026-11-29 on the 3300
+  and on 2026-11-30 on the 136. Every point as expected in both rounds:
+  - **install** - `install.sh` ended 0 in 2.6 to 3.8 s; the page at XGS > Configuration Audit, order 63;
+    23 of 23 files, the state's directory 0750; "not run yet"; no notice; `config.xml` unchanged;
+  - **Run now** - 0.45 to 0.46 s. The 3300: score 71, 7 findings - U1 root (high); M5, U4 root (medium); R4 wan,
+    M3, M7, U3 (low). The 136: score 72, 7 findings - U1 root (high); M5, U4 root (medium); R4 wan, M3,
+    U3 (low); R3, one rule of the old kind (info). No R1, R2 or U5, the same findings as the earlier
+    version's run on 2026-11-21 and as phase 0's, and `config.xml` unchanged by the byte and in its time;
+  - **copies with faults planted** - phase 0's eight faults and the cases a to f, each in a copy, then all
+    of them in one copy: each found once, nothing else new; the live state unchanged;
+  - **the notice** - after the first run, a warning in OPNsense's status opening the page; gone after
+    its X, not raised again by a second run;
+  - **two runs at once** - five rounds, each reading the right notice; two runs asked together ended
+    0.43 to 0.45 s apart; a run asked while the lock was held answered after 3.95 to 3.97 s, the last
+    result untouched;
+  - **a limited user** - one with this page's privilege alone saw all 7 findings with 3 objects and every
+    link hidden, and the line "Interfaces facing outside: 1 hidden."; given System: Interfaces as well,
+    R4's object wan and its link appeared. The user was deleted afterwards: not in `config.xml`, no
+    account, no home;
+  - **Settings** - an interface added as facing outside listed and counted so, with no R4 for it, and R1
+    and R2 found on it in a copy; then put back;
+  - **the links, read on the box** - 177 or 178 privileges read; each finding's page and each check's
+    page (7 and 11) there with the privileges that open it, R3's `/ui/firewall/migration` by page-all
+    alone; none not as expected;
+  - **Accept** - M5 accepted: the score 71 to 76 (72 to 77 on the 136), medium 2 to 1, accepted 0 to 1;
+    deleted from the accepted ones: the score as before and M5 open again;
+  - **the night's run** - cron's 03:30 line run by hand gave a nightly result in 0.44 to 0.45 s; with
+    the switch off it answered skipped and kept nothing. The 03:30 run itself was read the morning after,
+    for the versions installed then, on 2026-11-21 and 2026-11-29 (score 71 on the 3300, 72 on the 136);
+  - **the page compiled** (this code's round) - `index.volt` and its credit compiled by OPNsense's Volt;
+    the installed page, `source.json` and `self-update.py` the same as the tree; the page without a login
+    sends to the login (302);
+  - **the self-update with no release** (this code's round) - `self-update.py check` answered status
+    none, "no release is published yet", exit 0, in 0.96 s (3300) and 5.85 s (136); `config.xml`
+    unchanged;
+  - **removal** - `uninstall.sh` ended 0 in 2.2 to 2.3 s, nothing of the plugin left, configd and cron
+    clean, its settings kept in `config.xml`;
+  - **the package** - built on the box (39362 and 39364 bytes), `pkg add` ended 0 with the files and menu
+    as the tree and one run, `pkg delete` ended 0 with nothing left and no `unlinkat` line, the firmware's
+    list of plugins naming it and then not.
+
+Not tested, and why:
+
+- **the page in a browser** - each finding's link opened, in both themes and both languages: it waits
+  for the sitting where the page's photographs are taken, signed in to the GUI. The links were read on
+  the box only (above);
+- **a plain OPNsense** - install and removal on one: the lab's plain OPNsense virtual machine was not
+  running, and starting it needs administrator rights on the lab's PC, which these runs did not have;
+- **an update from XGS: Updates** - there is no release yet, and os-xgs-npu does not list this plugin
+  yet;
+- **the switch to turn it off** - there is none beside the night's run, which was turned off and on
+  again (above).
 
 ## Installation
 
