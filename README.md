@@ -212,7 +212,7 @@ code, run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Python 3.11):
   with its mode and taken away by the removal and by the package's, the menu at XGS 63 or under System,
   nothing copied with a syntax error, the compiled page thrown away and no other page's, nothing done by
   the package's removal in an upgrade;
-- **the self-update** - `tools/test-self-update.py`, 53 checks, as os-blocklists has it, and a
+- **the self-update** - `tools/test-self-update.py`, 57 checks, as os-blocklists has it, and a
   repository with no release said as none, not as a failure;
 - **the strings** - `tools/check-strings.py`: each of the 123 strings the GUI shows is in `source.json`;
   25 have their Arabic in opnsense-arabic already, the other 98 come with its pull request for this
