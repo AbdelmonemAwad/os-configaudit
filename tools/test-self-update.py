@@ -324,12 +324,21 @@ server = http.server.HTTPServer(('127.0.0.1', 0), GitHubLike)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 HUB = 'http://127.0.0.1:%d/%s/releases' % (server.server_address[1], su.REPO)
 su.RELEASES = HUB
+NONE = (0, 'none', 'no release is published yet')
 NOT_SIGNED = (1, 'failed', 'the latest release is not signed yet: it has no release.json')
 for name, answer, want in (
-        ('a redirect to the list of releases: none published', (302, HUB),
-         (0, 'none', 'no release is published yet')),
+        ('a redirect to the list of releases: none published', (302, HUB), NONE),
+        ('a redirect to the list of releases named by its path alone: none published',
+         (302, '/%s/releases' % su.REPO), NONE),
         ("a redirect to a release's page: that release has no manifest", (302, HUB + '/tag/v1.0.9'),
          NOT_SIGNED),
+        ('a redirect with no Location: it cannot be told, said as before', (302, None), NOT_SIGNED),
+        ("a redirect to a renamed repository's page of the latest release: it cannot be told, said as "
+         'before', (301, HUB.replace(su.REPO, su.REPO + '-renamed') + '/latest'), NOT_SIGNED),
+        ("a redirect to another repository's list of releases: it cannot be told, said as before",
+         (302, HUB.replace(su.REPO, 'AbdelmonemAwad/os-other')), NOT_SIGNED),
+        ('a redirect to a sign-in page: it cannot be told, said as before',
+         (302, HUB[:-len('/%s/releases' % su.REPO)] + '/login'), NOT_SIGNED),
         ('a 404, no redirect: it cannot be told, said as before', (404, None), NOT_SIGNED),
         ('a 200, the page itself and no redirect: it cannot be told, said as before', (200, None),
          NOT_SIGNED),

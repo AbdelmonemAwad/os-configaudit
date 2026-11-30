@@ -212,8 +212,10 @@ code, run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Python 3.11):
   with its mode and taken away by the removal and by the package's, the menu at XGS 63 or under System,
   nothing copied with a syntax error, the compiled page thrown away and no other page's, nothing done by
   the package's removal in an upgrade;
-- **the self-update** - `tools/test-self-update.py`, 57 checks, as os-blocklists has it, and a
-  repository with no release said as none, not as a failure;
+- **the self-update** - `tools/test-self-update.py`, 67 checks, as os-blocklists has it, and a
+  repository with no release said as none, not as a failure - only when GitHub's page of the latest
+  release leads to this repository's list of releases itself; a redirect anywhere else or none, a 200 or
+  no answer leave the missing manifest said as before;
 - **the strings** - `tools/check-strings.py`: each of the 123 strings the GUI shows is in `source.json`;
   25 have their Arabic in opnsense-arabic already, the other 98 come with its pull request for this
   plugin, against which all 123 have their Arabic;
@@ -241,7 +243,8 @@ and os-xgs-npu's own check passed on it (10 passed, 0 failed and 1 that does not
   general log. And `pkg delete` printed 15 `unlinkat` lines, because the package's own removal took away
   its directories before pkg did; it now leaves them to pkg. Both points passed again after the fix.
 - **2026-11-29 and 2026-11-30** - on 2026-11-29 on both boxes, a version that differs from this code
-  only in the self-update's answer when there is no release; then this code, on 2026-11-29 on the 3300
+  only in the self-update's answer when there is no release; then a version that differs from this code
+  only in how the self-update reads GitHub's redirect, stricter since (above), on 2026-11-29 on the 3300
   and on 2026-11-30 on the 136. Every point as expected in both rounds:
   - **install** - `install.sh` ended 0 in 2.6 to 3.8 s; the page at XGS > Configuration Audit, order 63;
     23 of 23 files, the state's directory 0750; "not run yet"; no notice; `config.xml` unchanged;
@@ -270,10 +273,10 @@ and os-xgs-npu's own check passed on it (10 passed, 0 failed and 1 that does not
   - **the night's run** - cron's 03:30 line run by hand gave a nightly result in 0.44 to 0.45 s; with
     the switch off it answered skipped and kept nothing. The 03:30 run itself was read the morning after,
     for the versions installed then, on 2026-11-21 and 2026-11-29 (score 71 on the 3300, 72 on the 136);
-  - **the page compiled** (this code's round) - `index.volt` and its credit compiled by OPNsense's Volt;
-    the installed page, `source.json` and `self-update.py` the same as the tree; the page without a login
-    sends to the login (302);
-  - **the self-update with no release** (this code's round) - `self-update.py check` answered status
+  - **the page compiled** (the second round) - `index.volt` and its credit compiled by OPNsense's Volt;
+    the installed page, `source.json` and `self-update.py` the same as the tree then; the page without a
+    login sends to the login (302);
+  - **the self-update with no release** (the second round) - `self-update.py check` answered status
     none, "no release is published yet", exit 0, in 0.96 s (3300) and 5.85 s (136); `config.xml`
     unchanged;
   - **removal** - `uninstall.sh` ended 0 in 2.2 to 2.3 s, nothing of the plugin left, configd and cron
@@ -291,6 +294,9 @@ Not tested, and why:
   running, and starting it needs administrator rights on the lab's PC, which these runs did not have;
 - **an update from XGS: Updates** - there is no release yet, and os-xgs-npu does not list this plugin
   yet;
+- **this code's self-update on a box** - its stricter reading of GitHub's redirect came after the rounds
+  above: it ran in its suite, and read GitHub's page of the latest release once (no release for this
+  repository), both away from an appliance;
 - **the switch to turn it off** - there is none beside the night's run, which was turned off and on
   again (above).
 
