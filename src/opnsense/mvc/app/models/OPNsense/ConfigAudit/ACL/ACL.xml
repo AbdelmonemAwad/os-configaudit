@@ -1,0 +1,19 @@
+<!--
+    SPDX-License-Identifier: BSD-2-Clause
+    Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+-->
+<acl>
+    <!--
+        The findings are a map of the firewall's weak points, so the page has a privilege of its own
+        (settled point 7); and a finding's object is shown only to a user who may open the page that
+        fixes it, by OPNsense's own ACL::isPageAccessible().
+    -->
+    <page-system-configaudit>
+        <name>System: Configuration Audit</name>
+        <description>Allow access to the configuration audit: its score, its findings - the object of each only where the user may open the page that fixes it - the findings accepted, and its settings</description>
+        <patterns>
+            <pattern>ui/configaudit/*</pattern>
+            <pattern>api/configaudit/*</pattern>
+        </patterns>
+    </page-system-configaudit>
+</acl>

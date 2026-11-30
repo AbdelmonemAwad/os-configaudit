@@ -1,0 +1,18 @@
+Configuration Audit checks the firewall's configuration, read only,
+against a list of 26 checks: rules that let everything in from outside,
+port forwards to the web GUI or SSH, the anti-lockout rule on an outside
+interface, how the web GUI and SSH are set, users still on the factory
+password, administrators without a second factor, weak SSH keys, and,
+where os-xgs-npu is installed, two of its settings. Each finding has a
+weight, the score is 100 less the weights, and each finding links to the
+OPNsense page that fixes it; one accepted on purpose leaves the score.
+It runs from its page and once a night, and a new high finding is a
+notice in OPNsense's status. It never writes the configuration, and no
+hash, key or secret is in what it shows or keeps.
+
+Plugin Changelog
+================
+
+1.0.0
+
+* Initial release

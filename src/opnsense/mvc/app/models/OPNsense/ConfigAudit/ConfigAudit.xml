@@ -1,0 +1,59 @@
+<!--
+    SPDX-License-Identifier: BSD-2-Clause
+    Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+-->
+<model>
+    <mount>//OPNsense/ConfigAudit</mount>
+    <version>1.0.0</version>
+    <description>Configuration audit</description>
+    <items>
+        <!--
+            scripts/configaudit/audit.py reads these straight out of config.xml by element name, so the
+            names are not free. The audit itself writes nothing; these are saved by the page, as every
+            plugin's settings are.
+        -->
+        <general>
+            <!-- The run at 03:30 each night (settled point 6): on, as the audit changes no traffic. -->
+            <nightly type="BooleanField">
+                <Required>Y</Required>
+                <Default>1</Default>
+            </nightly>
+            <!-- Interfaces counted as facing outside besides those that take their address from a
+                 provider or have a gateway (settled point 2): a VPN, a DMZ. -->
+            <outside type="InterfaceField">
+                <Required>N</Required>
+                <Multiple>Y</Multiple>
+                <Filters>
+                    <if>/^(?!lo0$).*/</if>
+                </Filters>
+            </outside>
+            <!-- U7: a password older than this many days is shown (settled point 4). -->
+            <password_age type="IntegerField">
+                <Required>Y</Required>
+                <Default>365</Default>
+                <MinimumValue>30</MinimumValue>
+                <MaximumValue>3650</MaximumValue>
+                <ValidationMessage>Days, from 30 to 3650.</ValidationMessage>
+            </password_age>
+        </general>
+        <!-- Findings the owner accepts (settled point 8): out of the score, shown apart. A row is made
+             by Accept on a finding; only its description is edited after. -->
+        <accepted>
+            <finding type="ArrayField">
+                <check type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Z][0-9]{1,2}$/</Mask>
+                    <ValidationMessage>A check's number, such as R1.</ValidationMessage>
+                </check>
+                <ref type="TextField">
+                    <Required>N</Required>
+                    <Mask>/^[^\r\n&lt;&gt;"]{0,128}$/u</Mask>
+                    <ValidationMessage>The object of the finding, on one line.</ValidationMessage>
+                </ref>
+                <description type="DescriptionField">
+                    <Required>N</Required>
+                </description>
+            </finding>
+        </accepted>
+    </items>
+</model>

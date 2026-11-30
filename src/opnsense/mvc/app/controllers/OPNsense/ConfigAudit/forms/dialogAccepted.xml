@@ -1,0 +1,12 @@
+<!--
+    SPDX-License-Identifier: BSD-2-Clause
+    Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+-->
+<form>
+    <field>
+        <id>finding.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>Why this finding is accepted. It stays out of the score while this row is here; deleting the row counts it again.</help>
+    </field>
+</form>
