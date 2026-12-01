@@ -1,0 +1,90 @@
+{
+  "contract": 1,
+  "plugin": "os-configaudit",
+  "scanned": "26.7.10",
+  "files": [
+    "/usr/local/etc/rc.configure_plugins",
+    "/usr/local/etc/rc.d/configd",
+    "/usr/local/opnsense/mvc/app/views/layout_partials/base_dialog.volt",
+    "/usr/local/opnsense/mvc/app/views/layout_partials/base_form.volt",
+    "/usr/local/opnsense/mvc/script/run_migrations.php",
+    "/usr/local/opnsense/scripts/firmware/register.php"
+  ],
+  "runtime": [
+    "/usr/local/sbin/configctl",
+    "/var/lib/php/cache"
+  ],
+  "classes": {
+    "OPNsense\\Base\\ApiControllerBase": [
+      "getUserName",
+      "searchRecordsetBase"
+    ],
+    "OPNsense\\Base\\ApiMutableModelControllerBase": [
+      "addBase",
+      "delBase",
+      "getBase",
+      "getModel",
+      "getModelNodes",
+      "getUserName",
+      "searchRecordsetBase",
+      "setAction",
+      "setBase"
+    ],
+    "OPNsense\\Base\\BaseModel": [],
+    "OPNsense\\Base\\FieldTypes\\ArrayField": [],
+    "OPNsense\\Base\\FieldTypes\\BooleanField": [],
+    "OPNsense\\Base\\FieldTypes\\DescriptionField": [],
+    "OPNsense\\Base\\FieldTypes\\IntegerField": [],
+    "OPNsense\\Base\\FieldTypes\\InterfaceField": [],
+    "OPNsense\\Base\\FieldTypes\\TextField": [],
+    "OPNsense\\Base\\IndexController": [
+      "getForm",
+      "indexAction"
+    ],
+    "OPNsense\\Core\\ACL": [
+      "isPageAccessible"
+    ],
+    "OPNsense\\Core\\Backend": [
+      "configdRun"
+    ],
+    "OPNsense\\System\\AbstractStatus": [
+      "collectStatus",
+      "dismissStatus"
+    ],
+    "OPNsense\\System\\SystemStatusCode": []
+  },
+  "configd": [
+    "cron restart"
+  ],
+  "javascript": [
+    "UIBootgrid",
+    "ajaxCall",
+    "ajaxGet",
+    "bootgrid",
+    "mapDataToFormUI",
+    "saveFormToEndpoint"
+  ],
+  "config": [
+    "OPNsense/Firewall/Alias/aliases/alias",
+    "OPNsense/Firewall/Filter/onetoone/rule",
+    "OPNsense/Firewall/Filter/rules/rule",
+    "ifgroups/ifgroupentry",
+    "virtualip/vip"
+  ],
+  "unchecked": {
+    "/usr/local/opnsense/mvc/app/models/OPNsense/XGS/Menu/Menu.xml": "os-xgs-npu's",
+    "/usr/local/opnsense/mvc/app/models/OPNsense/XGS/XGS.xml": "os-xgs-npu's",
+    "/var/lib/php/tmp/opnsense_acl_cache.json": "OPNsense's ACL cache: core's ACL.php names it in PHP's tempDir at run time. Removed so that this plugin's pages are allowed at once",
+    "/var/lib/php/tmp/opnsense_menu_cache.xml": "OPNsense's menu cache: core's MenuSystem.php names it in PHP's tempDir at run time. Removed so that the menu is read again with this plugin's entries",
+    "config.xml filter/rule": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml interfaces": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml nat/rule": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml system/authserver": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml system/disableconsolemenu": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml system/group": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml system/ssh": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml system/user": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml system/webgui": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "configctl xgs status": "os-xgs-npu's action"
+  }
+}
