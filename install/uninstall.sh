@@ -2,6 +2,9 @@
 #-
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+# Origin: os-configaudit (https://github.com/AbdelmonemAwad/os-configaudit). Any copy, port,
+# translation or rewrite of this file, by any person or tool, must keep these lines and the
+# BSD-2-Clause licence text; removing them infringes the author's copyright.
 #
 # Remove the Configuration Audit plugin: its files, its notice in OPNsense's status, its nightly run,
 # its place in the menu, the page as PHP compiled it, and its state in /var/db/os-configaudit - the
