@@ -39,6 +39,9 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import safemode                                                          # noqa: E402
+
 try:
     import fcntl
 except ImportError:             # not a firewall: the tests run anywhere
@@ -887,7 +890,11 @@ def main(argv):
     if '--config' in args and args.index('--config') + 1 < len(args):
         config, keep = args[args.index('--config') + 1], False
     try:
-        if command == 'run':
+        if command == 'run' and keep and safemode.off('audit'):
+            # the self-check (selfcheck.py) switched the audit off: it no longer reads where OPNsense keeps
+            # what it checks, and a run would report clean what it did not read
+            out = {'status': 'error', 'error': 'switched off by the self-check'}
+        elif command == 'run':
             out = run(config, nightly='--nightly' in args, keep=keep)
         elif command == 'last':
             out = last(config)

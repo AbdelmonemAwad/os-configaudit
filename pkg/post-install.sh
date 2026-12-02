@@ -46,3 +46,12 @@ xgs)	echo "Configuration Audit installed: the page is at XGS > Configuration Aud
 own)	echo "Configuration Audit installed: the page is at System > Configuration Audit" ;;
 *)	echo "Configuration Audit installed; its menu file was not written: run /usr/local/opnsense/scripts/configaudit/place-menu.sh" ;;
 esac
+
+# selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json
+# The self-check (selfcheck.py), as after every install or update of the plugin. pkg is still in its
+# transaction here, so it is started detached and waits (--wait) until pkg and OPNsense's firmware run have
+# ended. install/install.sh runs the same.
+if [ -x /usr/local/opnsense/scripts/configaudit/selfcheck.py ]; then
+	/usr/sbin/daemon -f /usr/local/opnsense/scripts/configaudit/selfcheck.py --after install --wait > /dev/null 2>&1 || true
+fi
+# selfcheck: end
