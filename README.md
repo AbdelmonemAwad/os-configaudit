@@ -346,6 +346,29 @@ is published, a check says "no release is published yet" (status `none`), not a 
 
 It is one part of the [os-xgs-npu](https://github.com/AbdelmonemAwad/os-xgs-npu) project, which puts OPNsense on Sophos XGS hardware, and works the way its other plugins do: changes by pull request, a release installed from **XGS: Updates**, its Arabic in [opnsense-arabic](https://github.com/AbdelmonemAwad/opnsense-arabic)'s catalogue. It installs the same on a plain OPNsense, where the two checks of os-xgs-npu's settings are left out and the page says so.
 
+<!-- selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json -->
+
+## Self-check
+
+At boot, after every update of OPNsense and after every install or update of the plugin, Configuration Audit looks at
+what it relies on in OPNsense as it is on this firewall now: the files, classes, methods, configd actions and
+templates its `contract.json` names, and what its own checks read (`configctl configaudit selfcheck` runs it by
+hand). Where something of a part no longer holds, that part alone is switched off - the rest of the plugin
+and the traffic go on - and OPNsense's status, the bell in its header, names it until a later check passes
+again: within the hour, at the next boot or after the next update. Each part switched off is an error line in
+the system log under `cfgcheck`, which os-xgs-npu's problem reporter sends, keeps or leaves as its owner chose.
+
+| Part | Switched off | What it looks at |
+|---|---|---|
+| Audit | No audit is run, nightly or from the page, which says why: an audit that no longer reads where OPNsense keeps its rules would report a configuration clean that is not. The last findings stay on the page, dated. | OPNsense's firewall model still keeping the rules and one-to-one NAT where the audit reads them in config.xml, and OPNsense's own password check, which the audit's factory passwords use. |
+
+The self-checks of all the plugins installed look one after another, never all at once. The record of the
+last one is `/var/db/os-configaudit/selfcheck.json`. It cannot see what no file and no command shows - how OPNsense
+behaves with real traffic - which os-xgs-npu's behaviour tests look at on a lab appliance before a release
+reaches anyone.
+
+<!-- selfcheck: end -->
+
 ## Licence
 
 BSD 2-Clause - see [LICENSE](LICENSE).

@@ -1,0 +1,206 @@
+{
+ "kit": 1,
+ "opnsense": [
+  {
+   "entry": "/usr/local/etc/rc.configure_plugins",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/etc/rc.d/configd",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/opnsense/mvc/script/run_migrations.php",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "/usr/local/opnsense/scripts/firmware/register.php",
+   "part": null,
+   "section": "files"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiControllerBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiControllerBase::getUserName",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiControllerBase::searchRecordsetBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::addBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::delBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::getBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::getModel",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::getModelNodes",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::getUserName",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::searchRecordsetBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::setAction",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\ApiMutableModelControllerBase::setBase",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\BaseModel",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\ArrayField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\BooleanField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\DescriptionField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\IntegerField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\InterfaceField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\FieldTypes\\TextField",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController::getForm",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Base\\IndexController::indexAction",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\ACL",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\ACL::isPageAccessible",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Backend",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\Core\\Backend::configdRun",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\System\\AbstractStatus",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\System\\AbstractStatus::collectStatus",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\System\\AbstractStatus::dismissStatus",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "OPNsense\\System\\SystemStatusCode",
+   "part": null,
+   "section": "classes"
+  },
+  {
+   "entry": "cron restart",
+   "part": null,
+   "section": "configd"
+  }
+ ],
+ "own": [
+  "/usr/local/etc/cron.d/configaudit-selfcheck",
+  "/usr/local/etc/rc.syshook.d/start/50-configaudit-selfcheck",
+  "/usr/local/etc/rc.syshook.d/update/50-configaudit-selfcheck",
+  "/usr/local/opnsense/mvc/app/library/OPNsense/System/Status/ConfigAuditSelfCheckStatus.php",
+  "/usr/local/opnsense/scripts/configaudit/safemode.py",
+  "/usr/local/opnsense/scripts/configaudit/selfcheck.py",
+  "/usr/local/opnsense/scripts/configaudit/selfcheck_core.py",
+  "/usr/local/opnsense/scripts/configaudit/selfcheck_data.json",
+  "/usr/local/opnsense/scripts/configaudit/selfcheck_probe.php",
+  "/usr/local/opnsense/service/conf/actions.d/actions_configaudit.conf"
+ ],
+ "parts": {
+  "audit": "the audit"
+ },
+ "plugin": "os-configaudit",
+ "record": "/var/db/os-configaudit/selfcheck.json",
+ "services": true,
+ "state_dir": "/var/db/os-configaudit",
+ "tag": "cfgcheck",
+ "title": "Configuration Audit"
+}

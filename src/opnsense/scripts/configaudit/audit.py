@@ -2,6 +2,9 @@
 #-
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+# Origin: os-configaudit (https://github.com/AbdelmonemAwad/os-configaudit). Any copy, port,
+# translation or rewrite of this file, by any person or tool, must keep these lines and the
+# BSD-2-Clause licence text; removing them infringes the author's copyright.
 #
 """The configuration audit: /conf/config.xml read, never written, and checked against the list in
 checks.json - rules, NAT, administration, users and passwords, and os-xgs-npu's own settings where it
@@ -38,6 +41,9 @@ import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import safemode                                                          # noqa: E402
 
 try:
     import fcntl
@@ -887,7 +893,11 @@ def main(argv):
     if '--config' in args and args.index('--config') + 1 < len(args):
         config, keep = args[args.index('--config') + 1], False
     try:
-        if command == 'run':
+        if command == 'run' and keep and safemode.off('audit'):
+            # the self-check (selfcheck.py) switched the audit off: it no longer reads where OPNsense keeps
+            # what it checks, and a run would report clean what it did not read
+            out = {'status': 'error', 'error': 'switched off by the self-check'}
+        elif command == 'run':
             out = run(config, nightly='--nightly' in args, keep=keep)
         elif command == 'last':
             out = last(config)

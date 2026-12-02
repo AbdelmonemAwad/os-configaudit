@@ -3,6 +3,9 @@
 /*
  * SPDX-License-Identifier: BSD-2-Clause
  * Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+ * Origin: os-configaudit (https://github.com/AbdelmonemAwad/os-configaudit). Any copy, port,
+ * translation or rewrite of this file, by any person or tool, must keep these lines and the
+ * BSD-2-Clause licence text; removing them infringes the author's copyright.
  *
  * The notice in OPNsense's status (library/OPNsense/System/Status/ConfigAuditStatus.php), with
  * stand-ins for OPNsense's AbstractStatus, SystemStatusCode - the same members as 26.7's - and

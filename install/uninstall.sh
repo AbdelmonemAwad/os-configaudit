@@ -2,11 +2,25 @@
 #-
 # SPDX-License-Identifier: BSD-2-Clause
 # Copyright (c) 2026 Abdelmonem Awad <eg2@live.com>
+# Origin: os-configaudit (https://github.com/AbdelmonemAwad/os-configaudit). Any copy, port,
+# translation or rewrite of this file, by any person or tool, must keep these lines and the
+# BSD-2-Clause licence text; removing them infringes the author's copyright.
 #
 # Remove the Configuration Audit plugin: its files, its notice in OPNsense's status, its nightly run,
 # its place in the menu, the page as PHP compiled it, and its state in /var/db/os-configaudit - the
 # last result, the notice's file, the locks. Nothing of it runs between its runs, so there is nothing to
 # stop first. Kept: the settings in config.xml, as every OPNsense plugin keeps them.
+
+# selfcheck: begin - written by os-xgs-npu's tools/selfcheck/generate.py from selfcheck.json
+# The self-check (selfcheck.py): a run still going stopped, and its hooks, its hourly look and its line in
+# OPNsense's status removed by their own names. The bracket keeps the pattern from matching a shell that
+# carries this text.
+/bin/pkill -f '/usr/local/opnsense/scripts/[c]onfigaudit/selfcheck' 2> /dev/null || true
+rm -f /usr/local/etc/rc.syshook.d/start/50-configaudit-selfcheck \
+    /usr/local/etc/rc.syshook.d/update/50-configaudit-selfcheck \
+    /usr/local/etc/cron.d/configaudit-selfcheck \
+    /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/ConfigAuditSelfCheckStatus.php
+# selfcheck: end
 
 # the nightly run, the actions and the notice, then everything else src/ lays down
 rm -f /usr/local/etc/cron.d/configaudit
