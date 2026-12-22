@@ -10,7 +10,7 @@
 # rewording these lines, or presenting such a work without them, infringes the author's copyright.
 #
 PLUGIN_NAME=		configaudit
-PLUGIN_VERSION=		1.0.2
+PLUGIN_VERSION=		1.0.3
 PLUGIN_COMMENT=		Read-only checks of the firewall configuration, with a score
 PLUGIN_MAINTAINER=	eg2@live.com
 
