@@ -30,16 +30,13 @@
 
 A checklist run against the firewall's configuration - rules, NAT, administration, passwords - with a score and a link to the page that fixes each finding.
 
-> ~~**Planned - nothing here runs yet.** This repository was opened on 2026-11-16 to hold
-> Configuration Audit as a plugin of its own. No code has been written or moved into it, and there is no
-> release.~~
->
-> ~~**Written, not released (2026-11-19).**~~ **1.0.0, the first release (2026-12-02).** The first part is here: the audit, read only, its 26 checks,
-> the score, and a page with each finding and the OPNsense page that fixes it. ~~It has not run on an
-> appliance yet~~: what was run is under [What is tested](#what-is-tested).
+> **1.0.3, the latest release (2026-12-22).** The first part is here since 1.0.0, the first release
+> (2026-12-02): the audit, read only, its 26 checks, the score, and a page with each finding and the
+> OPNsense page that fixes it. 1.0.1 to 1.0.3 changed its self-check, its source headers and its
+> comments, as each release's notes say. What was run is under [What is tested](#what-is-tested).
 >
 > **Tried on two appliances (2026-11-21 to 2026-11-30).** Installed, run, read through its page's API
-> and removed on the second XGS 3300 and the XGS 136; not yet opened in a browser~~, and not released~~.
+> and removed on the second XGS 3300 and the XGS 136; not yet opened in a browser.
 
 <p align="center"><b>Contents:</b> <a href="#what-it-does">What it does</a> &middot; <a href="#the-checks">The checks</a> &middot; <a href="#what-it-does-not-do">What it does not do</a> &middot; <a href="#limits">Limits</a> &middot; <a href="#not-yet-and-why">Not yet, and why</a> &middot; <a href="#what-is-tested">What is tested</a> &middot; <a href="#installation">Installation</a> &middot; <a href="#updates">Updates</a> &middot; <a href="#where-it-fits">Where it fits</a> &middot; <a href="#licence">Licence</a></p>
 
@@ -178,8 +175,9 @@ Authentication), each tried in its order until one accepts.
 
 ## What is tested
 
-Away from an appliance - the checks, first on 2026-11-19 and again on 2026-11-29 and 2026-11-30 on this
-code, run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Python 3.11):
+Away from an appliance - the checks, first on 2026-11-19 and again on 2026-11-29 and 2026-11-30 on the
+first part's code, and since then by the checks workflow at every change (the counts below are main's,
+on 2026-12-23), run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Python 3.11):
 
 - **the audit** - `tools/test-audit.py`, 181 checks on `tools/fixtures/config.xml`, a configuration in
   OPNsense 26.7.9's shape made clean (every address a documentation one, every hash, seed and key made
@@ -229,9 +227,12 @@ code, run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Python 3.11):
   repository with no release said as none, not as a failure - only when GitHub's page of the latest
   release leads to this repository's list of releases itself; a redirect anywhere else or none, a 200 or
   no answer leave the missing manifest said as before;
-- **the strings** - `tools/check-strings.py`: each of the 123 strings the GUI shows is in `source.json`;
-  25 have their Arabic in opnsense-arabic already, the other 98 come with its pull request for this
-  plugin, against which all 123 have their Arabic;
+- **the self-check** - `tools/test-selfcheck.py`, 9 checks: the audit's part passing on OPNsense 26.7's
+  firewall model, and failing where the rules or the port forwards are no longer where the audit reads
+  them or `pwcheck.php` does not answer as it should; and `tools/test-selfcheck-core.py`, 89 checks of the
+  self-check's common part, written here by os-xgs-npu's self-check kit;
+- **the strings** - `tools/check-strings.py`: each of the 125 strings the GUI shows is in `source.json`,
+  and all 125 have their Arabic in opnsense-arabic;
 - **the rest** - every installed file removed by the uninstaller (`tools/check-uninstall.sh`), the map of
   the checks' texts current (`tools/gen-data-strings.py --check`), `php -l`, `py_compile` and pyflakes,
   `sh -n`, `node --check`, XML and JSON, nothing private, no Arabic in the code, the copyright line, and
@@ -311,19 +312,20 @@ Not tested, and why:
   os-configaudit`, called from a shell
   ([os-xgs-npu#1409](https://github.com/AbdelmonemAwad/os-xgs-npu/issues/1409): two updates started a
   moment apart ran at once, three of that evening's seven installs failed at the first try and each
-  updated at the next; since os-xgs-npu#1410, after 0.2.0-alpha.4.3, the second is answered `busy`);
+  updated at the next; since os-xgs-npu#1410, released in 0.2.0-alpha.5, the second is answered `busy`);
   from the page's Update button it was not tried;
-- **this code's self-update on a box** - its stricter reading of GitHub's redirect came after the rounds
-  above: it ran in its suite, and read GitHub's page of the latest release once (no release for this
-  repository), both away from an appliance;
+- **the self-update's reading of a repository with no release, on a box** - its stricter reading of
+  GitHub's redirect came after the rounds above: it ran in its suite, and read GitHub's page of the latest
+  release once, before this repository's first release, both away from an appliance. With releases
+  published that case no longer comes up here; the self-update itself ran on the second XGS 3300 in the
+  update to 1.0.2 (above);
 - **the switch to turn it off** - there is none beside the night's run, which was turned off and on
   again (above).
 
 ## Installation
 
-It is not in the OPNsense plugin repository, so there is no `pkg install os-configaudit`. ~~There is no
-release yet.~~ Its releases, each with its package, are under
-[Releases](https://github.com/AbdelmonemAwad/os-configaudit/releases).
+It is not in the OPNsense plugin repository, so there is no `pkg install os-configaudit`. Its releases,
+each with its package, are under [Releases](https://github.com/AbdelmonemAwad/os-configaudit/releases).
 
 **From a checkout** of this repository, on the firewall, as root:
 
@@ -340,18 +342,17 @@ OPNsense's own.
 `sh install/uninstall.sh` removes its files, its notice, its nightly run, its menu entry, the page as PHP
 compiled it and its state. The settings stay in config.xml.
 
-**From a package**, ~~once there is a release~~ attached to each release: `tools/make-package.sh` builds it on a firewall, and
+**From a package**, attached to each release: `tools/make-package.sh` builds it on a firewall, and
 `release.yml` in a FreeBSD virtual machine for each release, as os-blocklists does.
 
 ## Updates
 
 As os-blocklists: taken by hand, to this repository's **releases** - from **XGS: Updates**, its
-*Plugins* tab, where an os-xgs-npu that lists this plugin is installed, or by running
-`/usr/local/opnsense/scripts/configaudit/self-update.py` (`check` to ask). A release is installed only
+*Plugins* tab, where an os-xgs-npu that lists this plugin is installed (0.2.0-alpha.2 or later), or by
+running `/usr/local/opnsense/scripts/configaudit/self-update.py` (`check` to ask). A release is installed only
 as signed with the project's release key (`release.json` and its Ed25519 signature, the public key in `release-keys/`),
-only forward, by the `install/install.sh` it carries. No cron entry runs it. ~~Until the first release
-is published,~~ Where no release is published, a check says "no release is published yet" (status `none`),
-not a failure.
+only forward, by the `install/install.sh` it carries. No cron entry runs it. Where no release is
+published, a check says "no release is published yet" (status `none`), not a failure.
 
 ## Where it fits
 
