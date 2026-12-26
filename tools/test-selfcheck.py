@@ -13,14 +13,15 @@ switches off, with stand-ins and no OPNsense; the common part is tools/test-self
 
   - model-paths on a firewall model shaped as OPNsense 26.7's (its mount, items/rules/rule, items/onetoone/rule;
     the port forwards' model on /nat/rule+) passes; a mount moved, the rules moved, the port forwards moved
-    fail;
+    fail, and so does a model that is not there; one the firewall is short of memory to read is no answer;
   - pwcheck through audit.py's own factory_passwords(): with PHP, pwcheck.php answers "not" for the made-up
-    hash; a PHP that gives no answer fails;
+    hash; a PHP that gives no answer is none of the check's, and the audit then says so itself;
   - audit.py run answers why and audits nothing while the audit is off; an audit of another file (--config,
     the page's own test) goes on.
 
     python3 tools/test-selfcheck.py
 """
+import errno
 import json
 import os
 import shutil
@@ -31,13 +32,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src', 'opnsense', 'scripts', 'configaudit'))
 import audit                                                             # noqa: E402
 import selfcheck                                                         # noqa: E402
+import selfcheck_core as core                                            # noqa: E402
 
 FAILED = []
 WORK = tempfile.mkdtemp(prefix='configaudit-selfcheck-')
 
 
 def ok(cond, what):
-    print('%s %s' % ('ok  ' if cond else 'FAIL', what))
+    # past the stand-in audit.py's answers are kept in, below
+    print('%s %s' % ('ok  ' if cond else 'FAIL', what), file=sys.__stdout__)
     if not cond:
         FAILED.append(what)
 
@@ -67,13 +70,36 @@ models(FILTER % '//OPNsense/Firewall/Rules')
 ok('no longer at OPNsense/Firewall/Filter' in selfcheck.model_paths(), 'the model mounted elsewhere fails')
 models((FILTER % '//OPNsense/Firewall/Filter').replace('<rules>', '<filterrules>').replace('</rules>', '</filterrules>'))
 ok('no rules/rule' in selfcheck.model_paths(), 'the rules moved fail: the audit would read none')
+models((FILTER % '//OPNsense/Firewall/Filter').replace('<onetoone>', '<binat>').replace('</onetoone>', '</binat>'))
+ok(selfcheck.model_paths() == 'no onetoone/rule', 'the one-to-one rules moved fail as well')
 models(FILTER % '//OPNsense/Firewall/Filter', '//OPNsense/Firewall/DNat')
 ok('port forwards' in selfcheck.model_paths(), 'the port forwards moved fail')
+os.remove(selfcheck.FILTER)
+ok('not read' in selfcheck.model_paths(), 'no firewall model there fails')
+
+
+def looked(check):
+    try:
+        return check()
+    except core.Unlooked as e:
+        return ('no answer', str(e))
+
+
+def no_memory(path):
+    raise OSError(errno.ENOMEM, 'Cannot allocate memory')
+
+
+parse, selfcheck.ET.parse = selfcheck.ET.parse, no_memory
+ok(looked(selfcheck.model_paths)[0] == 'no answer', 'no memory to read it: no answer')
+models(FILTER % '//OPNsense/Firewall/Filter')
+selfcheck.ET.parse = lambda path: no_memory(path) if path == selfcheck.DNAT else parse(path)
+ok(looked(selfcheck.model_paths)[0] == 'no answer', 'nor to read the port forwards\' model')
+selfcheck.ET.parse = parse
 
 audit.factory_passwords = lambda hashes, seconds: [False]
 ok(selfcheck.pwcheck() == '', 'pwcheck.php answering "not": passes')
 audit.factory_passwords = lambda hashes, seconds: None
-ok('no answer' in selfcheck.pwcheck(), 'no answer fails')
+ok(looked(selfcheck.pwcheck) == ('no answer', 'pwcheck.php gave no answer'), 'no answer from it: none of the check\'s')
 audit.factory_passwords = lambda hashes, seconds: [True]
 ok('took a hash' in selfcheck.pwcheck(), 'the made-up hash taken for the factory password\'s fails')
 if shutil.which('php'):
@@ -92,11 +118,22 @@ audit.sys.stdout = type('Out', (), {'write': lambda self, text: printed.append(t
 audit.main(['audit.py', 'run', '--nightly'])
 ok(ran == [] and json.loads(printed[-1]) == {'status': 'error', 'error': 'switched off by the self-check'},
    'audit.py run audits nothing while the audit is off, and says why')
+was, audit.last = audit.last, lambda config: {'status': 'ok', 'score': 71}
+audit.main(['audit.py', 'run'])
+ok(ran == [] and json.loads(printed[-1]) == {'status': 'ok', 'score': 71, 'selfcheck': 'off'},
+   'Run now on the page: nothing audited, the last run\'s findings given, and that the audit is switched off')
+json.dump({'off': {}, 'due': {'audit': 1}}, open(record, 'w'))
+audit.main(['audit.py', 'last'])
+ok(json.loads(printed[-1])['selfcheck'] == 'late', 'its switch not done yet: said as that')
+json.dump({'off': {'audit': {'since': 1}}}, open(record, 'w'))
 audit.main(['audit.py', 'run', '--config', os.path.join(WORK, 'config.xml')])
 ok(ran and ran[-1][2] is False, 'an audit of another file (--config) goes on')
 os.environ['SELFCHECK_RECORD'] = ''
 audit.main(['audit.py', 'run'])
 ok(len(ran) == 2 and json.loads(printed[-1]) == {'status': 'ok'}, 'back on, it audits')
+audit.main(['audit.py', 'last'])
+ok(json.loads(printed[-1]) == {'status': 'ok', 'score': 71}, '... and nothing of it is said')
+audit.last = was
 audit.sys.stdout = sys.__stdout__
 
 shutil.rmtree(WORK, ignore_errors=True)

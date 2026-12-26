@@ -309,8 +309,15 @@ namespace {
             'status: configd answering ' . json_encode($bad) . ': an error');
     }
     Backend::$answers = ['configaudit last' => json_encode(['status' => 'none', 'nightly' => false, 'xgs' => false])];
-    check((new ServiceController())->statusAction() === ['status' => 'none', 'nightly' => false, 'xgs' => false],
+    check((new ServiceController())->statusAction() === ['status' => 'none', 'nightly' => false, 'xgs' => false, 'selfcheck' => null],
         'status before any run: none, and whether the nightly run is on');
+    $said = [];
+    foreach (['off', 'late', '<b>', 1] as $how) {
+        Backend::$answers = ['configaudit last' => json_encode(['status' => 'none', 'selfcheck' => $how])];
+        $said[] = (new ServiceController())->statusAction()['selfcheck'];
+    }
+    check($said === ['off', 'late', null, null], 'the audit switched off by the self-check, or its switch not done yet, passed ' .
+        'on; nothing else is');
     $odd = $answer;
     $odd['score'] = 250;
     $odd['outside'] = ['wan', '<script>', 'opt 2'];

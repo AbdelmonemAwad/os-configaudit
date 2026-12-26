@@ -129,6 +129,7 @@ class Findings
             'status' => $answer['status'],
             'nightly' => !empty($answer['nightly']),
             'xgs' => !empty($answer['xgs']),
+            'selfcheck' => in_array($answer['selfcheck'] ?? null, ['off', 'late'], true) ? $answer['selfcheck'] : null,
         ];
         if ($answer['status'] === 'none') {
             return $out;

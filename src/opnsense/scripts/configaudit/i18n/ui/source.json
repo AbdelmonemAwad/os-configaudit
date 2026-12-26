@@ -88,6 +88,7 @@
  "Settings",
  "Severity",
  "Something %1$s relies on in OPNsense changed, found by its check at boot or after an update. Switched off until a later check passes: %2$s. The rest of %1$s works.",
+ "Something %1$s relies on in OPNsense changed, found by its check at boot or after an update. Switching this off, or on again, is not done yet and is tried every hour: %2$s. The system log says why.",
  "System: Configuration Audit",
  "The DNS rebind check or the HTTP_REFERER enforcement is off, which lets a page of another site reach the web GUI through the browser of someone logged in to it. Turn both on.",
  "The Intrusion Detection sees only how connections start",
@@ -122,6 +123,8 @@
  "none",
  "not found by the last run",
  "not run yet",
+ "not yet switched off, or on again, by the self-check: something it relies on in OPNsense changed. It is tried every hour, and at the next boot or update; until then it may be as it was.",
  "open",
- "os-xgs-npu is installed: two of its settings are checked too."
+ "os-xgs-npu is installed: two of its settings are checked too.",
+ "switched off by the self-check: something it relies on in OPNsense changed. It is switched on again when a later check passes: every hour, and at the next boot or update."
 ]

@@ -24,8 +24,10 @@ ITS CHECKS, beside the common one (opnsense-audit):
   model-paths    OPNsense's firewall model (models/OPNsense/Firewall/Filter.xml) still mounted at
                  OPNsense/Firewall/Filter, with rules/rule and onetoone/rule among its items, and its port
                  forwards' model (DNat.xml), where there is one, still on nat/rule
-  pwcheck        pwcheck.php answers for a hash made here: OPNsense's own password check, which the factory
-                 passwords' finding runs, still there and reading what it is given
+  pwcheck        pwcheck.php, OPNsense's own password check, which the factory passwords' finding runs, says of
+                 a hash made here that it is not the factory password's. No answer from it is none of the
+                 check's either: the audit then says itself that this one finding was not looked at, and the
+                 others do not rest on it
 
 Never fails its caller: prints one JSON object and exits 0 (selfcheck_core.main()).
 """
@@ -35,7 +37,8 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import selfcheck_core as core                                            # noqa: E402
-import audit                                                             # noqa: E402
+
+audit = core.own('audit')
 
 FILTER = '/usr/local/opnsense/mvc/app/models/OPNsense/Firewall/Filter.xml'
 DNAT = '/usr/local/opnsense/mvc/app/models/OPNsense/Firewall/DNat.xml'
@@ -49,6 +52,7 @@ def model_paths():
     try:
         root = ET.parse(FILTER).getroot()
     except (OSError, ET.ParseError) as e:
+        core.answer(e)
         return 'OPNsense\'s firewall model not read: %s' % e
     reasons = []
     if (root.findtext('mount') or '').strip() != '//OPNsense/Firewall/Filter':
@@ -60,7 +64,8 @@ def model_paths():
     if os.path.exists(DNAT):
         try:
             mount = (ET.parse(DNAT).getroot().findtext('mount') or '').strip()
-        except ET.ParseError as e:
+        except (OSError, ET.ParseError) as e:
+            core.answer(e)
             mount = 'unreadable: %s' % e
         if mount.rstrip('+') != '/nat/rule':
             reasons.append('the port forwards are no longer kept at nat/rule (%s)' % mount)
@@ -71,7 +76,7 @@ def model_paths():
 def pwcheck():
     answer = audit.factory_passwords([HASH], 30)
     if answer is None:
-        return 'pwcheck.php gave no answer'
+        raise core.Unlooked('pwcheck.php gave no answer')
     if any(answer):
         return 'pwcheck.php took a hash made here for a factory password'
     return ''

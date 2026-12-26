@@ -883,6 +883,12 @@ def last(config):
     return shown
 
 
+def switched():
+    """What the page says of the audit (safemode.py): 'off' while the self-check has it switched off, 'late' while
+    switching it, off or on again, is not done yet; None while it is on."""
+    return 'late' if safemode.late('audit') else 'off' if safemode.off('audit') else None
+
+
 def seen(config):
     with Lock():
         result = read_json('last.json')
@@ -899,8 +905,9 @@ def main(argv):
     try:
         if command == 'run' and keep and safemode.off('audit'):
             # the self-check (selfcheck.py) switched the audit off: it no longer reads where OPNsense keeps
-            # what it checks, and a run would report clean what it did not read
-            out = {'status': 'error', 'error': 'switched off by the self-check'}
+            # what it checks, and a run would report clean what it did not read. The page gets the last run's
+            # findings, which stay on it, and says why there are no newer ones
+            out = {'status': 'error', 'error': 'switched off by the self-check'} if '--nightly' in args else last(config)
         elif command == 'run':
             out = run(config, nightly='--nightly' in args, keep=keep)
         elif command == 'last':
@@ -909,6 +916,10 @@ def main(argv):
             out = seen(config)
         else:
             out = {'status': 'error', 'error': 'usage'}
+        # the page's own two calls: for the line above its tabs
+        how = switched() if keep and command in ('run', 'last') and '--nightly' not in args else None
+        if how:
+            out['selfcheck'] = how
     except Exception as exc:                  # never fail the caller; say what kind of failure, no more
         log('failed: %s' % type(exc).__name__)
         out = {'status': 'error', 'error': type(exc).__name__}
