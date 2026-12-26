@@ -204,7 +204,7 @@ on 2026-12-23), run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Pytho
   configuration file not changed by a byte or in its time; and none of the 23 secret values,
   descriptions and addresses of a planted configuration, nor a hash's or a key's mark, in the answer,
   the result, the notice's file or the log;
-- **the page's API** - `tools/test-mvc.php`, 41 checks with stand-ins of OPNsense's MVC and its ACL's own
+- **the page's API** - `tools/test-mvc.php`, 42 checks with stand-ins of OPNsense's MVC and its ACL's own
   `urlMatch()`: the cards with no finding's object, and an interface facing outside named only where
   its page is open to the user; a finding's object and link only for a user who may open its page, a
   link only when it is a path on this firewall (not //another-host), and a finding left out whose object
@@ -213,12 +213,13 @@ on 2026-12-23), run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Pytho
   accepted finding's dialog editing its description, never its check or object;
 - **the notice** - `tools/test-status.php`, 9 checks: no notice without an unseen finding or without
   the plugin, the warning and its fixed sentence, the page it opens, its X;
-- **the page's script** - `tools/test-page.js`, 48 checks under node with a stand-in jQuery: the cards
+- **the page's script** - `tools/test-page.js`, 51 checks under node with a stand-in jQuery: the cards
   before a reading, before any run, after one and when the answer cannot be read; the interfaces facing
   outside, those hidden from the user counted; the notes; every value written as text, markup in one
   shown and never run; Accept asked first and not offered on a hidden object; no Copy on the accepted
   findings; a finding deleted from the accepted ones shown open again; the explanations behind the
-  page's full help, and each empty grid saying why it is empty; Run;
+  page's full help, and each empty grid saying why it is empty; Run; the audit switched off by the
+  self-check said above the tabs;
 - **the installation** - `tools/test-install.py`, 27 checks in a temporary root: every file laid down
   with its mode and taken away by the removal and by the package's, the menu at XGS 63 or under System,
   nothing copied with a syntax error, the compiled page thrown away and no other page's, nothing done by
@@ -227,12 +228,15 @@ on 2026-12-23), run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Pytho
   repository with no release said as none, not as a failure - only when GitHub's page of the latest
   release leads to this repository's list of releases itself; a redirect anywhere else or none, a 200 or
   no answer leave the missing manifest said as before;
-- **the self-check** - `tools/test-selfcheck.py`, 9 checks: the audit's part passing on OPNsense 26.7's
+- **the self-check** - `tools/test-selfcheck.py`, 19 checks: the audit's part passing on OPNsense 26.7's
   firewall model, and failing where the rules or the port forwards are no longer where the audit reads
-  them or `pwcheck.php` does not answer as it should; and `tools/test-selfcheck-core.py`, 89 checks of the
-  self-check's common part, written here by os-xgs-npu's self-check kit;
-- **the strings** - `tools/check-strings.py`: each of the 125 strings the GUI shows is in `source.json`,
-  and all 125 have their Arabic in opnsense-arabic;
+  them or `pwcheck.php` takes a hash made up for it for the factory password's; no answer, and nothing
+  switched, where `pwcheck.php` gives none or the model cannot be read for want of memory; nothing audited
+  while the part is off, the page given the last findings and why there are no newer; and
+  `tools/test-selfcheck-core.py`, 262 checks of the self-check's common part, written here by os-xgs-npu's
+  self-check kit;
+- **the strings** - `tools/check-strings.py`: each of the 128 strings the GUI shows is in `source.json`,
+  and all 128 have their Arabic in opnsense-arabic;
 - **the rest** - every installed file removed by the uninstaller (`tools/check-uninstall.sh`), the map of
   the checks' texts current (`tools/gen-data-strings.py --check`), `php -l`, `py_compile` and pyflakes,
   `sh -n`, `node --check`, XML and JSON, nothing private, no Arabic in the code, the copyright line, and
@@ -366,18 +370,23 @@ At boot, after every update of OPNsense and after every install or update of the
 what it relies on in OPNsense as it is on this firewall now: the files, classes, methods, configd actions and
 templates its `contract.json` names, and what its own checks read (`configctl configaudit selfcheck` runs it by
 hand). Where something of a part no longer holds, that part alone is switched off - the rest of the plugin
-and the traffic go on - and OPNsense's status, the bell in its header, names it until a later check passes
-again: within the hour, at the next boot or after the next update. Each part switched off is an error line in
-the system log under `cfgcheck`, which os-xgs-npu's problem reporter sends, keeps or leaves as its owner chose.
+and the traffic go on - and OPNsense's status, the bell in its header, names it, where it is in use, until a
+later check passes again: within the hour, at the next boot or after the next update. Each part in use that is
+switched off is an error line in the system log under `cfgcheck`, which os-xgs-npu's problem reporter sends,
+keeps or leaves as its owner chose.
 
 | Part | Switched off | What it looks at |
 |---|---|---|
-| Audit | No audit is run, nightly or from the page, which says why: an audit that no longer reads where OPNsense keeps its rules would report a configuration clean that is not. The last findings stay on the page, dated. | OPNsense's firewall model still keeping the rules and one-to-one NAT where the audit reads them in config.xml, and OPNsense's own password check, which the audit's factory passwords use. |
+| Audit | No audit is run, nightly or from the page, which says why above its tabs: an audit that no longer reads where OPNsense keeps its rules would report a configuration clean that is not. The last findings stay on the page, dated. | OPNsense's firewall model still keeping the rules and one-to-one NAT where the audit reads them in config.xml, and OPNsense's own password check, which the audit's factory passwords use. |
+
+What cannot be looked at for a while - a library of PHP's or Python's left out in the middle of an
+update, the firewall short of memory or room - is no failure: every part stays as it is, on or off,
+a line in the system log says so, and the next hour looks again. What still fails after three hours of that,
+with the library still left out, has failed.
 
 The self-checks of all the plugins installed look one after another, never all at once. The record of the
-last one is `/var/db/os-configaudit/selfcheck.json`. It cannot see what no file and no command shows - how OPNsense
-behaves with real traffic - which os-xgs-npu's behaviour tests look at on a lab appliance before a release
-reaches anyone.
+last one is `/var/db/os-configaudit/selfcheck.json`. It cannot see what no file and no command shows: how OPNsense
+behaves with real traffic.
 
 <!-- selfcheck: end -->
 

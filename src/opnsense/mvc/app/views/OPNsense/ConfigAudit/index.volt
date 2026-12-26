@@ -81,6 +81,14 @@
         }
         /* KIT-JS-END */
 
+        /* a part the self-check has switched off (selfcheck.py), or whose switch is not done yet: said above the tabs,
+           whichever is open */
+        function say_held(target, part, how) {
+            $(target).text(!how ? '' : plain(part) + ': ' + plain(how === 'late' ?
+                "{{ lang._('not yet switched off, or on again, by the self-check: something it relies on in OPNsense changed. It is tried every hour, and at the next boot or update; until then it may be as it was.') }}" :
+                "{{ lang._('switched off by the self-check: something it relies on in OPNsense changed. It is switched on again when a later check passes: every hour, and at the next boot or update.') }}")).toggle(!!how);
+        }
+
         /* CA-CHECKS-BEGIN */
         /* Each check's texts and each group's name as the page shows them, the English as
            checks.json writes it - this map is made from checks.json by tools/gen-data-strings.py,
@@ -150,6 +158,7 @@
          */
         function draw(data) {
             const $cards = $('#ca-cards').empty();
+            say_held('#ca-held', "{{ lang._('Audit') }}", data && data.selfcheck);
             $('#ca-notes').empty();
             $('#ca-clean').hide();
             if (!data || data.status === 'error') {
@@ -419,6 +428,7 @@
     <div id="ca-notes"></div>
 </div>
 
+<div id="ca-held" class="alert alert-warning" role="alert" style="display: none; margin: 0 0 10px;"></div>
 <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
     <li class="active"><a data-toggle="tab" href="#findings">{{ lang._('Findings') }}</a></li>
     <li><a data-toggle="tab" href="#accepted">{{ lang._('Accepted') }}</a></li>

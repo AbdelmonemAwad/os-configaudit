@@ -452,6 +452,15 @@ const a = acceptedGrid.options.formatters;
 check('Accepted: still found, or not any more', [a.found({}, {found: true}), a.found({}, {found: false})],
     ['found by the last run', '<span class="text-muted">not found by the last run</span>']);
 
+/* the audit switched off by the self-check: the last findings stay, and the page says above its tabs why there are no newer */
+status(Object.assign({}, run, {selfcheck: 'off'}));
+check('switched off by the self-check: said above the tabs, the last run\'s score still there', [element('ca-held').shown,
+    element('ca-held').text, cards()[0].value], [true, 'Audit: switched off by the self-check: something it relies on in OPNsense ' +
+    'changed. It is switched on again when a later check passes: every hour, and at the next boot or update.', '79 / 100']);
+status(run);
+check('on again: nothing of it said', element('ca-held').shown, false);
+check('the line lies above the tabs', volt.indexOf('id="ca-held"') > 0 && volt.indexOf('id="ca-held"') < volt.indexOf('id="maintabs"'), true);
+
 /* Run */
 asked.length = 0;
 answers['/api/configaudit/service/run'] = run;

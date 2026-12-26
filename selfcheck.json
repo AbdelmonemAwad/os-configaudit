@@ -10,7 +10,7 @@
   "audit": {
    "name": "the audit",
    "label": "Audit",
-   "off": "No audit is run, nightly or from the page, which says why: an audit that no longer reads where OPNsense keeps its rules would report a configuration clean that is not. The last findings stay on the page, dated.",
+   "off": "No audit is run, nightly or from the page, which says why above its tabs: an audit that no longer reads where OPNsense keeps its rules would report a configuration clean that is not. The last findings stay on the page, dated.",
    "looks": "OPNsense's firewall model still keeping the rules and one-to-one NAT where the audit reads them in config.xml, and OPNsense's own password check, which the audit's factory passwords use."
   }
  },
