@@ -15,8 +15,17 @@ Plugin Changelog
 
 1.0.4
 
-* Self-check: no answer switches nothing off; the page says when the audit
-  is off
+* Where OPNsense's password check gives no answer the audit goes on, and
+  says that the factory passwords were not looked at (#19)
+* The page says above its tabs that the self-check switched the audit
+  off, and when it comes back; Run now gives the last findings meanwhile
+* The self-check: what it cannot look at for a while switches nothing
+  off any more, as a library away in the middle of an update, a program
+  that did not end in time or no free memory; after three hours of that
+  it has failed
+* The self-check: after an update of OPNsense it looks once before the
+  reboot, and again when the update is over; two plugins looking in the
+  same minute no longer take each other for an update
 
 1.0.3
 
