@@ -15,7 +15,26 @@ Plugin Changelog
 
 1.0.5
 
-* Accept Argon2id hashes, and see a WAN with a fixed address as outside
+* A password OPNsense hashed with Argon2id, as it does since 26.7.5, is
+  no finding. It was one, and to set the password again, as advised,
+  brought the same finding
+* A WAN with a fixed address whose gateway stands in System: Gateways:
+  Configuration, as the setup wizard writes it, faces outside. No
+  interface did on such a firewall, so nothing was found on it: new
+  findings can appear after this update
+* A rule or a port forward to an address where neither the web GUI nor
+  SSH listens is no finding, nor is a pass rule with Match local tag
+* With hundreds of users those checked in time count. After 90 seconds
+  nobody did, and root with the factory password was missed
+* A web GUI with no protocol in config.xml is plain HTTP, as OPNsense
+  serves it. It was taken for HTTPS
+* A result that could not be read says so. It read "undefined / 100" in
+  green
+* An install or an update that stops in the middle leaves the version
+  before in place and running: each file is laid down whole, by a
+  rename. The package's removal takes what a later release brought too
+* The self-check looks again where its own record is damaged, and says
+  so where the disk is full
 
 1.0.4
 
