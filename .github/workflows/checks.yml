@@ -54,13 +54,19 @@ jobs:
       - name: self-update.py takes a release only as signed
         run: python3 tools/test-self-update.py
 
+      # And how install/install.sh lays a release down: install/copy-files.sh, each file whole, and none of them
+      # where the disk has no room for all; the release keys the release holds and no other; and configd restarted
+      # though another plugin's install restarts it at that moment.
+      - name: A release's files laid down whole or not at all
+        run: python3 tools/test-copy-files.py
+
   plugin:
     name: configuration audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      # tools/fixtures/config.xml, clean, and each fault of phase 0's lab planted in a copy: found
+      # tools/fixtures/config.xml, clean, and each fault planted in a copy of it: found
       # once, under its check, with its object and the page that fixes it. The factory password goes
       # through PHP's password_verify, as on the firewall: the runner's PHP.
       - name: The audit, on a clean configuration and on each fault planted in a copy

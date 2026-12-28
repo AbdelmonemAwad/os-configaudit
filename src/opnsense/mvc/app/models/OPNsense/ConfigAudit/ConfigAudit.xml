@@ -20,13 +20,13 @@
             plugin's settings are.
         -->
         <general>
-            <!-- The run at 03:30 each night (settled point 6): on, as the audit changes no traffic. -->
+            <!-- The run at 03:30 each night: on, as the audit changes no traffic. -->
             <nightly type="BooleanField">
                 <Required>Y</Required>
                 <Default>1</Default>
             </nightly>
             <!-- Interfaces counted as facing outside besides those that take their address from a
-                 provider or have a gateway (settled point 2): a VPN, a DMZ. -->
+                 provider or have a gateway: a VPN, a DMZ. -->
             <outside type="InterfaceField">
                 <Required>N</Required>
                 <Multiple>Y</Multiple>
@@ -34,7 +34,7 @@
                     <if>/^(?!lo0$).*/</if>
                 </Filters>
             </outside>
-            <!-- U7: a password older than this many days is shown (settled point 4). -->
+            <!-- U7: a password older than this many days is shown. -->
             <password_age type="IntegerField">
                 <Required>Y</Required>
                 <Default>365</Default>
@@ -43,8 +43,8 @@
                 <ValidationMessage>Days, from 30 to 3650.</ValidationMessage>
             </password_age>
         </general>
-        <!-- Findings the owner accepts (settled point 8): out of the score, shown apart. A row is made
-             by Accept on a finding; only its description is edited after. -->
+        <!-- Findings the owner accepts: out of the score, shown apart. A row is made by Accept on a
+             finding; only its description is edited after. -->
         <accepted>
             <finding type="ArrayField">
                 <check type="TextField">

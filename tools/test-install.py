@@ -13,10 +13,10 @@
 As os-useridentity's test: the scripts are run with sh from a copy of the repository in which their
 absolute paths are moved into the temporary root - /usr/local, /var/db/os-configaudit, PHP's
 /var/lib/php/tmp and /var/lib/php/cache, the caches in /tmp - and stand-ins answer for what only a
-firewall has: service and configctl, each writing down how it was called. What FreeBSD does otherwise
-is bridged in the copy: BSD's `cp -R dir/` copies what dir holds, written `dir/.` for GNU's cp; BSD's
-`mktemp -t prefix` takes a prefix, which a stand-in gives GNU's mktemp; and install's -o root -g
-wheel, which a test run by anyone cannot take, is left out by a stand-in.
+firewall has: service, configctl, daemon and pkill, each writing down how it was called. What FreeBSD
+does otherwise is bridged in the copy: BSD's `mktemp -t prefix` takes a prefix, which a stand-in
+gives GNU's mktemp; and install's -o root -g wheel, which a test run by anyone cannot take, is left
+out by a stand-in.
 
 What is checked is what the scripts do: which files are laid down with which modes, where the menu
 goes, that nothing is copied when a file has a syntax error, configd and cron told, the page as PHP
@@ -39,6 +39,7 @@ LOCAL = '/usr/local'
 MENU = '/usr/local/opnsense/mvc/app/models/OPNsense/ConfigAudit/Menu/Menu.xml'
 XGS = '/usr/local/opnsense/mvc/app/models/OPNsense/XGS/Menu/Menu.xml'
 STATE = '/var/db/os-configaudit'
+RECORD = STATE + '/selfcheck.json'                    # the self-check's
 SHARE = '/usr/local/share/os-configaudit'
 STATUS = '/usr/local/opnsense/mvc/app/library/OPNsense/System/Status/ConfigAuditStatus.php'
 CACHES = ['/var/lib/php/tmp/opnsense_menu_cache.xml', '/var/lib/php/tmp/opnsense_acl_cache.json',
@@ -47,6 +48,8 @@ COMPILED = ['/var/lib/php/cache/_usr_local_opnsense_mvc_app_views_OPNsense_Confi
             '/var/lib/php/cache/_usr_local_opnsense_mvc_app_views_opnsense_configaudit_credit.volt.php']
 OTHER = '/var/lib/php/cache/_usr_local_opnsense_mvc_app_views_OPNsense_XGS_status.volt.php'
 COMMIT = '0123456789abcdef0123456789abcdef01234567'
+STARTED = ['daemon -f /usr/local/opnsense/scripts/configaudit/selfcheck.py --after install --wait record=no']
+STOPPED = ['pkill -f /usr/local/opnsense/scripts/[c]onfigaudit/selfcheck record=yes']
 
 failures = 0
 checks = 0
@@ -80,12 +83,17 @@ class Box:
             text = open(path, encoding='utf-8').read()
             # a path where one starts, not one inside another (/var/lib/php/tmp/ holds /tmp/ too)
             text = re.sub(r'(?<![\w/.-])(/usr/local/|/var/lib/php/tmp/|/var/lib/php/cache|/tmp/opnsense_|'
-                          r'/var/db/os-configaudit)', lambda m: self.fake + m.group(1), text)
-            text = text.replace('cp -R "${HERE}/src/" ', 'cp -R "${HERE}/src/." ')
+                          r'/var/db/os-configaudit|/bin/pkill|/usr/sbin/daemon\b)', lambda m: self.fake + m.group(1), text)
             with open(path, 'w', encoding='utf-8', newline='\n') as handle:
                 handle.write(text)
         self.stub('configctl', 'echo "configctl $*" >> %s\necho OK' % self.calls)
         self.stub('service', 'echo "service $*" >> %s' % self.calls)
+        # the self-check, which both installs start and both removals stop: written down apart, with whether its
+        # record was there; daemon starts nothing here, pkill stops nothing
+        self.asked = os.path.join(tmp, 'asked')
+        for path in ('/usr/sbin/daemon', '/bin/pkill'):
+            self.write(self.fake + path, '#!/bin/sh\necho "%s $* record=$([ -e %s ] && echo yes || echo no)" >> %s\n'
+                       % (os.path.basename(path), self.fake + RECORD, self.asked), 0o755)
         self.stub('mktemp', 'if [ "$1" = -d ] && [ "$2" = -t ]; then exec /usr/bin/env mktemp -d '
                             '"${TMPDIR:-/tmp}/$3.XXXXXX"; fi\nexec /usr/bin/env mktemp "$@"', real='mktemp')
         self.stub('install', 'a=""\nwhile [ $# -gt 0 ]; do case "$1" in -o|-g) shift 2 ;; *) a="$a \'$1\'"; shift ;; '
@@ -120,8 +128,16 @@ class Box:
             return []
 
     def forget(self):
-        if os.path.exists(self.calls):
-            os.remove(self.calls)
+        for path in (self.calls, self.asked):
+            if os.path.exists(path):
+                os.remove(path)
+
+    def selfcheck(self):
+        """What the scripts asked of the self-check since forget()."""
+        if not os.path.exists(self.asked):
+            return []
+        with open(self.asked, encoding='utf-8') as handle:
+            return handle.read().replace(self.fake, '').splitlines()
 
     def plugin_files(self):
         """Every file and directory under the root that the plugin has a hand in."""
@@ -204,6 +220,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check('install.sh: the menu file placed, the caches cleared', (box.read(MENU), box.there(CACHES)), (menu_own, []))
     check('install.sh: the page as PHP compiled it thrown away, no other page\'s', box.there(COMPILED + [OTHER]),
           [OTHER])
+    check('install.sh: the self-check started, to wait for an install or update still going on', box.selfcheck(), STARTED)
     check('install.sh: configd restarted, cron told; nothing run', box.called(),
           ['service configd restart', 'configctl cron restart'])
     check('install.sh: the modes', [box.mode(p) for p in (
@@ -244,9 +261,11 @@ with tempfile.TemporaryDirectory() as tmp:
     box.write(box.fake + STATE + '/notice.json', '{}')
     box.write(box.fake + STATE + '/lock', '')
     box.write(box.fake + STATE + '/run.lock', '')
+    box.write(box.fake + RECORD, '{}')
     os.makedirs(box.fake + '/usr/local/opnsense/scripts/configaudit/__pycache__', exist_ok=True)
     box.forget()
     rc, out = box.run('install/uninstall.sh')
+    check('uninstall.sh: one that still waits stopped, while its record is there to be taken after it', box.selfcheck(), STOPPED)
     check('uninstall.sh: nothing of the plugin left - files, notice, menu, state, compiled page',
           box.plugin_files(), [])
     check('uninstall.sh: another page as PHP compiled it left', box.there([OTHER]), [OTHER])
@@ -266,6 +285,7 @@ with tempfile.TemporaryDirectory() as tmp:
         box.write(box.fake + path, 'cached')
     box.forget()
     rc, out = box.run('pkg/post-install.sh')
+    check('post-install.sh: the self-check started, to wait for pkg to end', box.selfcheck(), STARTED)
     check('post-install.sh: the menu placed, said', (rc, box.read(MENU) == menu_own, out.strip().splitlines()[-1]),
           (0, True, 'Configuration Audit installed: the page is at System > Configuration Audit'))
     check('post-install.sh: configd, cron; the compiled page thrown away; the state directory',
@@ -274,6 +294,7 @@ with tempfile.TemporaryDirectory() as tmp:
     box.write(box.fake + STATE + '/last.json', '{}')
     box.forget()
     rc, out = box.run('pkg/post-deinstall.sh', env={'PKG_UPGRADE': 'true'})
+    check('post-deinstall.sh in an upgrade: the self-check the new version started goes on', box.selfcheck(), [])
     check('post-deinstall.sh in an upgrade: nothing done', (rc, box.called(), box.there([MENU, STATE + '/last.json'])),
           (0, [], [MENU, STATE + '/last.json']))
     os.makedirs(box.fake + '/usr/local/opnsense/scripts/configaudit/__pycache__', exist_ok=True)
@@ -283,8 +304,10 @@ with tempfile.TemporaryDirectory() as tmp:
         box.write(box.fake + path, 'cached')
     for path in source_files():
         os.remove(box.fake + path)
+    box.write(box.fake + RECORD, '{}')
     box.forget()
     rc, out = box.run('pkg/post-deinstall.sh', env={'PKG_UPGRADE': ''})
+    check('post-deinstall.sh: one that still waits stopped first, or it would leave a record after this', box.selfcheck(), STOPPED)
     # pkg removes the directories of the files it laid down after post-deinstall, each once empty: one the
     # script removed first is a "pkg: unlinkat(...): No such file or directory" line in pkg's output.
     owned = sorted({os.path.dirname(path) for path in source_files()}, key=len, reverse=True)

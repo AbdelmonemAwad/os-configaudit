@@ -24,6 +24,12 @@ rm -f /usr/local/etc/rc.syshook.d/start/50-configaudit-selfcheck \
     /usr/local/etc/rc.syshook.d/update/50-configaudit-selfcheck \
     /usr/local/etc/cron.d/configaudit-selfcheck \
     /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/ConfigAuditSelfCheckStatus.php
+# pkg keeps a file it finds in the place of one of its own as <name>.pkgsave, and cron and OPNsense's hooks run
+# whatever lies in their folders: such a copy of a file of the plugin's is taken away.
+rm -f /usr/local/etc/cron.d/configaudit.pkgsave \
+    /usr/local/etc/cron.d/configaudit-selfcheck.pkgsave \
+    /usr/local/etc/rc.syshook.d/start/50-configaudit-selfcheck.pkgsave \
+    /usr/local/etc/rc.syshook.d/update/50-configaudit-selfcheck.pkgsave
 # selfcheck: end
 
 # the nightly run, the actions and the notice, then everything else src/ lays down

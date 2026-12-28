@@ -37,8 +37,8 @@ A checklist run against the firewall's configuration - rules, NAT, administratio
 > OPNsense page that fixes it. 1.0.1 to 1.0.3 changed its self-check, its source headers and its
 > comments, as each release's notes say. What was run is under [What is tested](#what-is-tested).
 >
-> **Tried on two appliances (2026-11-21 to 2026-11-30).** Installed, run, read through its page's API
-> and removed on the second XGS 3300 and the XGS 136; not yet opened in a browser.
+> **Tried on two appliances (2026-11-21 to 2026-12-28).** Installed, run, read through its page's API
+> and removed on the second XGS 3300 and the XGS 136; its page opened in a browser and used on the 3300.
 
 <p align="center"><b>Contents:</b> <a href="#what-it-does">What it does</a> &middot; <a href="#the-checks">The checks</a> &middot; <a href="#what-it-does-not-do">What it does not do</a> &middot; <a href="#limits">Limits</a> &middot; <a href="#not-yet-and-why">Not yet, and why</a> &middot; <a href="#what-is-tested">What is tested</a> &middot; <a href="#installation">Installation</a> &middot; <a href="#updates">Updates</a> &middot; <a href="#where-it-fits">Where it fits</a> &middot; <a href="#licence">Licence</a></p>
 
@@ -61,10 +61,9 @@ page:
   own `ACL::isPageAccessible()` - the findings are a map of the firewall's weak points. The line under
   the cards names an interface facing outside the same way, only to a user who may open its page, and
   counts the rest. A finding itself - its check, severity and texts - goes to every user with the
-  page's privilege, as is settled for this plugin: a user who may not open System: Access: Users still
-  reads that an account has the factory password (U1), and on a firewall whose only account is root,
-  that names it. Give the privilege only to those trusted with the users' page, or change the password
-  first;
+  page's privilege: a user who may not open System: Access: Users still reads that an account has the
+  factory password (U1), and on a firewall whose only account is root, that names it. Give the
+  privilege only to those trusted with the users' page, or change the password first;
 - **findings accepted** - Accept on a finding made on purpose (SSH on a management network, say) takes it
   out of the score and the cards and lists it under Accepted, with a description; deleting the row counts
   it again;
@@ -88,18 +87,19 @@ line, where `ps` would show them - and come back as `factory` or `not`. The resu
 
 ## The checks
 
-Phase 0's list (`exec-new-p0/os-configaudit-p0.md`, settled 2026-11-17 and run on two appliances on
-2026-11-18). An interface **faces outside** when it is enabled and takes its address from a provider -
-DHCP, PPP, PPPoE, PPTP, L2TP; DHCPv6, SLAAC, PPPoEv6, 6rd, 6to4 - or has a gateway set; Settings adds
-others, which every check but R4 counts. Weights: H 15, M 5, L 1, I 0.
+An interface **faces outside** when it is enabled and takes its address from a provider - DHCP, PPP,
+PPPoE, PPTP, L2TP; DHCPv6, SLAAC, PPPoEv6, 6rd, 6to4 - or has a gateway: one chosen on the interface
+itself, or one of *System: Gateways: Configuration* marked **Upstream Gateway**, which is where the setup
+wizard writes the gateway of a WAN with a fixed address. Settings adds others that are enabled, which
+every check but R4 counts. Weights: H 15, M 5, L 1, I 0.
 
 | id | finding | weight | page |
 |---|---|---|---|
 | R1 | a pass rule from anywhere to anything, every port, on an outside interface (a floating one, a group holding one, "every interface but" included) | H | the rule, by its uuid (`/ui/firewall/filter#search=uuid`) |
-| R2 | a rule from anywhere, on an outside interface, to the firewall itself on the web GUI's or SSH's port: to This Firewall or one of its addresses, or to a destination holding its address on that interface - any, an alias of everything, the interface's network - where the web GUI or SSH listens | H | the rule |
+| R2 | a rule from anywhere, on an outside interface, to the firewall itself on the web GUI's or SSH's port, where that one listens: to This Firewall or one of its addresses, or to a destination holding its address on that interface - any, an alias of everything, the interface's network | H | the rule |
 | R3 | rules of the old kind still in the configuration, counted | I | `/ui/firewall/migration` |
 | R4 | an interface facing outside by its address type or gateway - not one added in Settings, whose VPN peers or hosts often have private addresses - without Block private networks or Block bogon networks | L | the interface |
-| N1 | a port forward from an outside interface to the firewall's own web GUI or SSH | H | the forward, in Destination NAT |
+| N1 | a port forward from an outside interface to the firewall's own web GUI or SSH, at an address where it listens | H | the forward, in Destination NAT |
 | N2 | a port forward whose filter rule is Pass - no rule is consulted | M | the same |
 | N3 | a port forward from anywhere to an inside host's SSH, Telnet, Windows file sharing, Remote Desktop or VNC | M | the same |
 | N4 | one-to-one NAT on an outside interface | I | the rule, in One-to-One NAT |
@@ -112,7 +112,7 @@ others, which every check but R4 counts. Weights: H 15, M 5, L 1, I 0.
 | M7 | SSH listening on every interface | L | the same |
 | M8 | the console menu without its password | L | the same |
 | U1 | a user still on the factory password, by PHP's `password_verify` | H | System: Access: Users |
-| U2 | a password hash neither bcrypt nor SHA-512 crypt | M | the same |
+| U2 | a password hash of a kind OPNsense does not make: not Argon2id, its own since 26.7.5, nor bcrypt, its own before, nor SHA-512 crypt, for a password policy that asks for it | M | the same |
 | U3 | no password policy, or one with no minimum length | L | System: Access: Servers |
 | U4 | an administrator (`page-all`, of their own or by a group) without a TOTP seed, or a web GUI that logs in through a server asking no code - the Local Database beside a TOTP server included, as OPNsense takes the first server that accepts | M | System: Access: Users |
 | U5 | a user who can log in over SSH - root with root's login on, or an administrator with a shell, as sshd lets in the group wheel alone - with no key, while SSH takes passwords and the login list takes a password alone | L | the same |
@@ -124,7 +124,8 @@ others, which every check but R4 counts. Weights: H 15, M 5, L 1, I 0.
 
 Each flag is read as OPNsense reads it: `isset()` flags are on when present, empty or not, so
 `<disableconsolemenu/>` protects the console; `!empty()` flags are off when empty or 0, so an empty
-`<blockpriv/>` blocks nothing. A user belongs to a group by the group's member list alone, and the web
+`<blockpriv/>` blocks nothing. The web GUI is over HTTPS where its protocol is `https` and over plain
+HTTP with any other or none. A user belongs to a group by the group's member list alone, and the web
 GUI, SSH and the console log in through the same list of servers (System: Settings: Administration,
 Authentication), each tried in its order until one accepts.
 
@@ -144,61 +145,73 @@ Authentication), each tried in its order until one accepts.
   OPNsense's automatic rules, are not in `config.xml` and are not judged - except the anti-lockout rule,
   whose interface OPNsense's own choice is reproduced for.
 - **Each rule alone.** R1 and R2 judge a rule by itself, not the rule set's order: a pass rule that a
-  rule before it narrows is still found. Rules of the old kind are counted (R3), not judged.
+  rule before it narrows is still found. A rule with **Match local tag** is not judged: it takes what a
+  port forward or another rule tagged, which the rule itself does not say. Rules of the old kind are
+  counted (R3), not judged.
 - **R2 and the firewall's other addresses.** A destination such as any holds the firewall's address on
   every interface. R2 counts the one on the outside interface the rule is on, which traffic from outside
   reaches with no route needed. The same rule also reaches the web GUI on an inside address - a LAN's
   global IPv6 address, say - where that address is routed to the firewall; R2 says so only when the rule
   names This Firewall or that address. A destination negated is not judged.
-- **Aliases one level deep.** Host, network and port aliases are opened once; URL tables, GeoIP and the
-  like are not, and a rule naming one is not taken as open to everything - a finding missed rather than a
-  false one.
-- **Outside is a rule of thumb.** An interface with a static address and no gateway on it is not
-  counted as facing outside; Settings adds it.
-- **The factory password costs a bcrypt per user** - 0.114 to 0.118 s at cost 11 on the second XGS 3300
-  and the XGS 136 (phase 0's lab) - so at most 400 users are tried in a run, and the page says when there
-  were more.
+- **An address where neither listens.** With the web GUI and SSH on chosen interfaces, OPNsense binds them
+  to the addresses of those and to loopback alone. A rule or a forward to another address of the firewall's
+  on their port - a site published on 443, say - is no finding.
+- **Aliases one level deep.** Host, network and port aliases are opened once, and one switched off holds
+  nothing, as for OPNsense; URL tables, GeoIP and the like are not opened, and a rule naming one is not
+  taken as open to everything - a finding missed rather than a false one.
+- **Outside is a rule of thumb.** An interface with a static address and no gateway - none chosen on it,
+  and none in *System: Gateways: Configuration* marked Upstream Gateway - is not counted as facing outside;
+  Settings adds it. And a firewall behind another router, whose one interface has the upstream gateway, has
+  that interface counted: what is found on it can be accepted.
+- **The factory password costs a hash per user**, and a hash is made slow to check. On the second XGS 3300
+  and the XGS 136 one of Argon2id, OPNsense's own since 26.7.5, takes 0.25 to 0.26 s, and one of bcrypt at
+  cost 11 takes 0.11 to 0.12 s (PHP 8.5). So at most 400 users are tried in a run, for at most 90 s; where
+  that was not all of them, those tried count and the page says how many they were: 372 of 600 on that 3300.
 - **Objects are named by their keys**: an interface as `opt2`, a rule by its uuid; no description is
   read out.
 - **Where each link lands.** A rule, a forward and a one-to-one rule are opened by their uuid as the
   page's search (`#search=`), which OPNsense 26.7.9's rule and NAT pages read and match against each
   rule's uuid; System: Access: Users takes no search, so a user's finding opens the list of users. None
-  of it has been seen in a browser yet (phase 0's A2).
+  of it has been seen in a browser yet.
 
 ## Not yet, and why
 
-- **the page in a browser** - the plugin ran on two appliances and its page's API was read there (under
-  [What is tested](#what-is-tested)), but the page has not been opened in a browser, in either theme or
-  language, and its photographs are still to be taken on the lab's appliances.
+- **photographs of the page** - it was opened and used in a browser on the second XGS 3300 (under
+  [What is tested](#what-is-tested)); its photographs are still to be taken on the lab's appliances.
 - **a plain OPNsense** - not installed on one yet.
-- **the services of other plugins** - UPnP, SNMP and the like: each needs its plugin's model read, the
-  plan's next part.
-- **a notice by mail** - through os-netreport's alerts, later; OPNsense's own notice is phase 1's.
+- **the services of other plugins** - UPnP, SNMP and the like: each needs its plugin's model read.
+- **a notice by mail** - through os-netreport's alerts; OPNsense's own notice is here.
 
 ## What is tested
 
 Away from an appliance - the checks, first on 2026-11-19 and again on 2026-11-29 and 2026-11-30 on the
-first part's code, and since then by the checks workflow at every change (the counts below are main's,
-on 2026-12-23), run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Python 3.11):
+first part's code, and since then by the checks workflow at every change (the counts below are those of
+2026-12-27), run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Python 3.11):
 
-- **the audit** - `tools/test-audit.py`, 181 checks on `tools/fixtures/config.xml`, a configuration in
+- **the audit** - `tools/test-audit.py`, 223 checks on `tools/fixtures/config.xml`, a configuration in
   OPNsense 26.7.9's shape made clean (every address a documentation one, every hash, seed and key made
   up): clean, no finding and a score of 100; then each fault planted in a copy, found once under its check
   with its object and link and nothing else found - every check, and the cases that must not be found
   (the same rule on lan, out rather than in, a block rule, a source given or negated, one port, ICMP,
   every interface but wan, 22 with SSH off, the web GUI moved, Register rule, a limited source, a web
-  server, no redirect, SHA-512 crypt, a seeded administrator, an expired one, RSA of 2048 bits, Ed25519,
-  ECDSA, a password changed 100 days ago); R2 for a destination of any, an alias of everything, wan's
+  server, no redirect, SHA-512 crypt, Argon2id, a seeded administrator, an expired one, RSA of 2048 bits,
+  Ed25519, ECDSA, a password changed 100 days ago, a rule with a local tag to match, an alias or an added
+  interface switched off); R2 for a destination of any, an alias of everything, wan's
   network or a network holding wan's address where the web GUI or SSH listens on wan, and not where it
-  listens on lan alone or the destination holds no address of wan; a port written any, or 1 to 65535,
+  listens on lan alone or the destination holds no address of wan; R2 and N1 for an address of the
+  firewall's own - wan's, another interface's, a virtual one, loopback's - where the web GUI or SSH
+  listens, and not where it does not; a port written any, or 1 to 65535,
   as every port; the web GUI's login list read in its order - the Local Database or an LDAP server
   beside TOTP a password alone, TOTP and LDAP with TOTP alone a second factor, a name that is no server
   skipped; SSH by wheel - root only with root's login on, an administrator only with a shell, no
   administrator by the old groupname, system/ssh/group not read, TOTP alone asking SSH for the code
-  too; R4 left out on an interface Settings adds, every other check not; which interfaces face outside;
-  OPNsense's natural order; ports, ranges, names and port aliases; RSA sizes from 1024 to 4096 bits;
-  the factory password through PHP with a hash made with a new salt; PHP missing or failing, and more
-  users than the limit, said; os-xgs-npu's status through a stand-in of `configctl`; the score,
+  too; R4 left out on an interface Settings adds, every other check not; which interfaces face outside,
+  by their address, a gateway chosen on them or the setup wizard's; the anti-lockout switch where
+  OPNsense 26.7 keeps it and where 27.1's beta does; OPNsense's natural order; ports, ranges, names and
+  port aliases; RSA sizes from 1024 to 4096 bits; the factory password through PHP, in a bcrypt and an
+  Argon2id hash made with a new salt; PHP missing or failing, and more users than the limit, said; PHP
+  out of time, what it answered by then kept and how many users that was said; os-xgs-npu's status
+  through a stand-in of `configctl`; the score,
   accepted findings, the nightly run off; the notice raised once for a new high finding, cleared by its
   X, by an acceptance and by a fix, raised again when it comes back, and kept when a run keeps its
   result in the middle of a page's reading; a run asked while another is going waiting for it, then
@@ -215,8 +228,9 @@ on 2026-12-23), run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Pytho
   accepted finding's dialog editing its description, never its check or object;
 - **the notice** - `tools/test-status.php`, 9 checks: no notice without an unseen finding or without
   the plugin, the warning and its fixed sentence, the page it opens, its X;
-- **the page's script** - `tools/test-page.js`, 51 checks under node with a stand-in jQuery: the cards
-  before a reading, before any run, after one and when the answer cannot be read; the interfaces facing
+- **the page's script** - `tools/test-page.js`, 55 checks under node with a stand-in jQuery: the cards
+  before a reading, before any run, after one and when the answer cannot be read or the call for it
+  failed; the interfaces facing
   outside, those hidden from the user counted; the notes; every value written as text, markup in one
   shown and never run; Accept asked first and not offered on a hidden object; no Copy on the accepted
   findings; a finding deleted from the accepted ones shown open again; the explanations behind the
@@ -226,6 +240,9 @@ on 2026-12-23), run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Pytho
   with its mode and taken away by the removal and by the package's, the menu at XGS 63 or under System,
   nothing copied with a syntax error, the compiled page thrown away and no other page's, nothing done by
   the package's removal in an upgrade;
+- **how a release is laid down** (2026-12-27) - `tools/test-copy-files.py`, 41 checks: each file whole, by a
+  rename, and none of them where the disk has no room for all; the release keys it holds and no other; and what
+  the package's removal takes of a release installed over it;
 - **the self-update** - `tools/test-self-update.py`, 67 checks, as os-blocklists has it, and a
   repository with no release said as none, not as a failure - only when GitHub's page of the latest
   release leads to this repository's list of releases itself; a redirect anywhere else or none, a 200 or
@@ -244,7 +261,7 @@ on 2026-12-23), run under Python 3.14, PHP 8.5 and node 24 (pyflakes under Pytho
   `sh -n`, `node --check`, XML and JSON, nothing private, no Arabic in the code, the copyright line, and
   the page kit (kit).
 
-On the appliances, before this code: phase 0's lab ran a prototype of these checks on the second XGS
+On the appliances, before this code: a prototype of these checks ran on the second XGS
 3300 and the XGS 136 (OPNsense 26.7.9_1, 2026-11-18): it read `config.xml` in 0.16 to 0.20 s and left it
 as it was (its checksum and the number of its backups), its output held no hash and no key, and in a
 copy of each configuration with eight faults planted it found each once.
@@ -271,9 +288,10 @@ and os-xgs-npu's own check passed on it (10 passed, 0 failed and 1 that does not
   - **Run now** - 0.45 to 0.46 s. The 3300: score 71, 7 findings - U1 root (high); M5, U4 root (medium); R4 wan,
     M3, M7, U3 (low). The 136: score 72, 7 findings - U1 root (high); M5, U4 root (medium); R4 wan, M3,
     U3 (low); R3, one rule of the old kind (info). No R1, R2 or U5, the same findings as the earlier
-    version's run on 2026-11-21 and as phase 0's, and `config.xml` unchanged by the byte and in its time;
-  - **copies with faults planted** - phase 0's eight faults and the cases a to f, each in a copy, then all
-    of them in one copy: each found once, nothing else new; the live state unchanged;
+    version's run on 2026-11-21 and as the prototype's, and `config.xml` unchanged by the byte and in its
+    time;
+  - **copies with faults planted** - the prototype's eight faults and six more cases, each in a copy, then
+    all of them in one copy: each found once, nothing else new; the live state unchanged;
   - **the notice** - after the first run, a warning in OPNsense's status opening the page; gone after
     its X, not raised again by a second run;
   - **two runs at once** - five rounds, each reading the right notice; two runs asked together ended
@@ -304,12 +322,25 @@ and os-xgs-npu's own check passed on it (10 passed, 0 failed and 1 that does not
   - **the package** - built on the box (39362 and 39364 bytes), `pkg add` ended 0 with the files and menu
     as the tree and one run, `pkg delete` ended 0 with nothing left and no `unlinkat` line, the firmware's
     list of plugins naming it and then not.
+- **2026-12-28**, both on OPNsense 26.7.11 - 1.0.4's audit and this code's, one after the other:
+  - **each box's own configuration** - the same with both: score 71 on the 3300 and 72 on the 136, and
+    `config.xml` unchanged;
+  - **a password hashed by OPNsense's own code**, in a copy: U2 with 1.0.4, and none with this code;
+  - **a WAN with a fixed address as the setup wizard writes it**, in a copy: 1.0.4 has no interface facing
+    outside and finds nothing on it; with this code wan faces outside, and a rule open to everything there
+    is R1;
+  - **a rule to wan's own address on the web GUI's port**, in a copy: R2 with 1.0.4 wherever the web GUI
+    listens; with this code only where it listens on wan;
+  - **a rule with Match local tag**, in a copy: R1 with 1.0.4, and none with this code;
+  - **600 users, the first with the factory password**, in a copy, on the 3300: 1.0.4 checks nobody's when
+    its 90 s are over; this code has U1 for that user and says that 372 were checked;
+  - **the page in a browser**, on the 3300 - Run now gives the score, 7 findings and 0.46 s; a call that
+    fails gives one red card, "Its result could not be read.", where 1.0.4 drew "undefined / 100" in green.
 
 Not tested, and why:
 
-- **the page in a browser** - each finding's link opened, in both themes and both languages: it waits
-  for the sitting where the page's photographs are taken, signed in to the GUI. The links were read on
-  the box only (above);
+- **each finding's link in a browser**, and the page in both themes: they wait for the sitting where the
+  page's photographs are taken, signed in to the GUI. The links were read on the box only (above);
 - **a plain OPNsense** - install and removal on one: the lab's plain OPNsense virtual machine was not
   running, and starting it needs administrator rights on the lab's PC, which these runs did not have;
 - **an update from the buttons of XGS: Updates** - 1.0.0 was the first release, and 1.0.1 to 1.0.3 have
@@ -342,7 +373,8 @@ sh install/install.sh
 It checks the PHP with `php -l` and the Python with `py_compile` before anything is copied, copies
 `src/` onto `/usr/local`, puts the page in the menu (`place-menu.sh`: XGS with os-xgs-npu, System
 without), and tells configd and cron. Nothing is run until the page's Run now or the night's run. Safe to
-run again: the settings in config.xml are kept. No package is needed beside it: Python and PHP are
+run again: the settings in config.xml are kept, and where the disk has no room for the new files, the
+ones before stay as they were. No package is needed beside it: Python and PHP are
 OPNsense's own.
 
 `sh install/uninstall.sh` removes its files, its notice, its nightly run, its menu entry, the page as PHP
@@ -386,7 +418,8 @@ update, the firewall short of memory or room - is no failure: every part stays a
 a line in the system log says so, and the next hour looks again. What still fails after three hours of that,
 with the library still left out, has failed.
 
-The self-checks of all the plugins installed look one after another, never all at once. The record of the
+The self-checks of all the plugins installed look one after another, so that they do not load the firewall
+together; one that has waited half an hour for its turn looks all the same. The record of the
 last one is `/var/db/os-configaudit/selfcheck.json`. It cannot see what no file and no command shows: how OPNsense
 behaves with real traffic.
 

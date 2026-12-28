@@ -9,14 +9,14 @@
 # BSD-2-Clause licence text, as the licence's first condition requires. Removing, shortening or
 # rewording these lines, or presenting such a work without them, infringes the author's copyright.
 """The audit (src/opnsense/scripts/configaudit/audit.py) against a clean configuration and against
-copies of it with one fault planted each - phase 0's lab (A4, B1) made a test.
+copies of it with one fault planted each.
 
 tools/fixtures/config.xml is in the shape of OPNsense 26.7.9's configuration, and clean: no check
 finds anything in it. Each fault below is written into a copy, and must be found once, under its
 check, naming its object and the page that fixes it, with nothing else found. Besides: which
 interfaces face outside, OPNsense's own choice of the anti-lockout rule's interface, ports, aliases
-and interface groups, the factory password through PHP's password_verify (a hash made here, with a
-new salt), SSH keys read from their own encoding, API keys in both of config.xml's shapes, the XGS
+and interface groups, the factory password through PHP's password_verify (hashes made here, with a
+new salt, bcrypt and Argon2id), SSH keys read from their own encoding, API keys in both of config.xml's shapes, the XGS
 group through stand-ins of os-xgs-npu, the score and the findings accepted, the notice's file, the
 nightly run turned off, PHP missing or failing, a configuration that cannot be read, the file never
 changed, and nothing secret - no hash, key, seed, secret, description or address - in anything the
@@ -155,10 +155,13 @@ def user(root, name, uid, password=None, **fields):
     return found
 
 
-def bcrypt_of_factory():
-    done = subprocess.run([PHP, '-r', 'echo password_hash("opnsense", PASSWORD_BCRYPT, ["cost" => 10]);'],
-                          capture_output=True, text=True)
+def hash_of_factory(kind):
+    done = subprocess.run([PHP, '-r', 'echo password_hash("opnsense", %s);' % kind], capture_output=True, text=True)
     return done.stdout.strip()
+
+
+def bcrypt_of_factory():
+    return hash_of_factory('PASSWORD_BCRYPT, ["cost" => 10]')
 
 
 def ssh_string(data):
@@ -265,20 +268,38 @@ def all_ports_alias(r):
 
 
 planted('R1: a port alias of every port', all_ports_alias, [('R1', R1)])
+
+
+# A rule that names an alias switched off matches nothing by it: pf has an empty table, or a range no port is in.
+def alias_off(name, make):
+    def mutate(r):
+        make(r)
+        for alias in r.findall('OPNsense/Firewall/Alias/aliases/alias'):
+            if alias.findtext('name') == name:
+                alias.find('enabled').text = '0'
+    return mutate
+
+
+planted('not R1: the source an alias holding 0.0.0.0/0, switched off',
+        alias_off('EveryNet', lambda r: rule(r, R1, source_net='EveryNet')), [])
+planted('not R1: a port alias of every port, switched off', alias_off('AllPorts', all_ports_alias), [])
+planted('not R2: a port alias holding 443, switched off',
+        alias_off('WebPorts', lambda r: rule(r, R2, protocol='TCP', destination_net='(self)', destination_port='WebPorts')), [])
 planted('R1: the source port written any limits nothing', lambda r: rule(r, R1, source_port='any'), [('R1', R1)])
 planted('not R1: a source port given', lambda r: rule(r, R1, source_port='1024-65535'), [])
 planted('not R1: every interface but wan', lambda r: rule(r, R1, interface='wan', interfacenot='1'), [])
 planted('R2: This Firewall on 443, the web GUI\'s port',
         lambda r: rule(r, R2, protocol='TCP', destination_net='(self)', destination_port='443'), [('R2', R2)])
-planted('R2: wan\'s address, by name https',
-        lambda r: rule(r, R2, protocol='TCP', destination_net='wanip', destination_port='https'), [('R2', R2)])
 planted('R2: This Firewall on every port', lambda r: rule(r, R2, protocol='TCP', destination_net='(self)'),
         [('R2', R2)])
 planted('R2: a port alias holding 443', lambda r: rule(r, R2, protocol='TCP', destination_net='(self)',
                                                        destination_port='WebPorts'), [('R2', R2)])
-planted('R2: one of the firewall\'s own addresses, on a range taking 443',
-        lambda r: rule(r, R2, protocol='TCP', destination_net='198.51.100.1', destination_port='400:500'),
-        [('R2', R2)])
+# A forward's or another rule's tag, matched: what the rule takes is what they tagged, not everything.
+planted('not R1: any to any with a local tag to match', lambda r: rule(r, R1, tagged='FORWARDED'), [])
+planted('not R2: This Firewall on 443 with a local tag to match',
+        lambda r: rule(r, R2, protocol='TCP', destination_net='(self)', destination_port='443', tagged='FORWARDED'), [])
+planted('R1: a tag set on what the rule passes narrows nothing', lambda r: rule(r, R1, tag='FROMWAN', tagged=''),
+        [('R1', R1)])
 
 
 def gui_moved(r):
@@ -315,6 +336,43 @@ def wide(destination, port, setup=None, **fields):
             setup(r)
         rule(r, R2, protocol='TCP', destination_net=destination, destination_port=port, **fields)
     return mutate
+
+
+# One of the firewall's own addresses, named: the web GUI and SSH answer there only where they listen, and
+# another service - a site published on wan's 443, say - may have the port where they do not.
+def gui_on(*keys):
+    return lambda r: setattr(r.find('system/webgui/interfaces'), 'text', ','.join(keys))
+
+
+def second_address(r):
+    vip = sub(node(r, 'virtualip'), 'vip', uuid='77777777-7777-4777-8777-777777777777')
+    sub(vip, 'interface', 'wan')
+    sub(vip, 'mode', 'ipalias')
+    sub(vip, 'subnet', '203.0.113.9')
+    sub(vip, 'subnet_bits', '32')
+
+
+planted('R2: wan\'s address, by name https, the web GUI on wan too', wide('wanip', 'https', gui_on('lan', 'wan')),
+        [('R2', R2)])
+planted('R2: one of the firewall\'s own addresses, on a range taking 443, the web GUI on its interface',
+        wide('198.51.100.1', '400:500', gui_on('opt1')), [('R2', R2)])
+planted('R2: lan\'s own address from wan, where the web GUI listens', wide('192.0.2.1', '443'), [('R2', R2)])
+planted('R2: wan\'s address on 443, the web GUI on every interface',
+        wide('wanip', '443', lambda r: drop(r, 'system/webgui/interfaces')), [('R2', R2), ('M3', '')])
+planted('R2: a virtual address of wan, the web GUI on wan',
+        wide('203.0.113.9', '443', lambda r: (second_address(r), gui_on('wan')(r))), [('R2', R2)])
+planted('R2: the loopback address, where both listen besides the interfaces chosen', wide('127.0.0.1', '443'), [('R2', R2)])
+planted('R2: IPv6\'s, in a configuration without a loopback interface', wide('::1', '443', lambda r: drop(r, 'interfaces/lo0')),
+        [('R2', R2)])
+planted('not R2: wan\'s address on 443, the web GUI on lan alone', wide('wanip', '443'), [])
+planted('not R2: one of the firewall\'s own addresses, the web GUI on lan alone', wide('198.51.100.1', '443'), [])
+planted('not R2: a virtual address of wan, the web GUI on lan alone', wide('203.0.113.9', '443', second_address), [])
+planted('not R2: wan\'s address on 22, SSH on lan alone',
+        wide('wanip', '22', lambda r: (ssh_everywhere(r), sub(r.find('system/ssh'), 'interfaces', 'lan'))), [])
+planted('R2: wan\'s address on 22, SSH on lan and wan',
+        wide('wanip', '22', lambda r: (ssh_everywhere(r), sub(r.find('system/ssh'), 'interfaces', 'lan,wan'))),
+        [('R2', R2)])
+planted('not R2: wan\'s address negated', wide('wanip', '443', gui_on('wan'), destination_not='1'), [])
 
 
 shown = planted('R2: any on 22, SSH listening on every interface', wide('any', '22', ssh_everywhere),
@@ -377,6 +435,8 @@ def added_in_settings(*keys):
 planted('not R4: an interface added in Settings, blocking neither', added_in_settings('opt1'), [])
 planted('R1: on an interface added in Settings, as on any outside one',
         lambda r: (added_in_settings('opt1')(r), rule(r, R1, interface='opt1')), [('R1', R1)])
+planted('not R1: on an interface added in Settings and switched off since - OPNsense loads no rule for it',
+        lambda r: (added_in_settings('opt1')(r), rule(r, R1, interface='opt1'), drop(r, 'interfaces/opt1/enable')), [])
 
 N = '33333333-3333-4333-8333-333333333333'
 
@@ -393,6 +453,14 @@ check('N1: the port forward, by its uuid as the search of Destination NAT', show
       '/ui/firewall/d_nat#search=' + N)
 planted('N1: 2222 forwarded to the LAN address\'s SSH',
         lambda r: (ssh_on(r), forward(r, N, target='192.0.2.1', port='2222', local='22')), [('N1', N)])
+planted('not N1: UDP on 443 forwarded to the firewall itself, where the web GUI takes TCP alone',
+        lambda r: forward(r, N, target='127.0.0.1', port='443', protocol='udp'), [])
+planted('not N1: 443 forwarded to an address of the firewall\'s where the web GUI does not listen',
+        lambda r: forward(r, N, target='198.51.100.1', port='443'), [])
+planted('N1: the same, the web GUI listening there',
+        lambda r: (gui_on('lan', 'opt1')(r), forward(r, N, target='198.51.100.1', port='443')), [('N1', N)])
+planted('not N1, and no inside host\'s SSH either (N3): 22 forwarded to an address of the firewall\'s where SSH does not listen',
+        lambda r: (ssh_on(r), forward(r, N, target='198.51.100.1', port='22')), [])
 
 
 planted('N2: a forward that passes without a rule',
@@ -447,6 +515,17 @@ def anti_lockout_off(r):
 planted('not M1: the anti-lockout rule turned off, written empty', anti_lockout_off, [])
 
 
+def anti_lockout_with_the_rules(value):
+    def mutate(r):
+        lan_dynamic(r)
+        sub(node(r, 'OPNsense/Firewall/Filter/settings/filter'), 'no_antilockout', value)
+    return mutate
+
+
+planted('not M1: turned off where OPNsense 27.1\'s beta keeps the switch', anti_lockout_with_the_rules('1'), [])
+planted('M1: on, where OPNsense 27.1\'s beta keeps the switch', anti_lockout_with_the_rules('0'), [('M1', 'lan')])
+
+
 def only_wan(r):
     drop(r, 'interfaces/lan')
     drop(r, 'interfaces/opt1')
@@ -456,6 +535,8 @@ def only_wan(r):
 planted('M1: wan the only interface besides loopback', only_wan, [('M1', 'wan')])
 planted('M2: the web GUI over HTTP', lambda r: setattr(r.find('system/webgui/protocol'), 'text', 'http'),
         [('M2', '')])
+planted('M2 and R2: no protocol written - OPNsense serves plain HTTP, on 80',
+        wide('(self)', '80', lambda r: drop(r, 'system/webgui/protocol')), [('M2', ''), ('R2', R2)])
 planted('M3: the web GUI on every interface', lambda r: drop(r, 'system/webgui/interfaces'), [('M3', '')])
 planted('M4: the DNS rebind check off', lambda r: sub(r.find('system/webgui'), 'nodnsrebindcheck', '1'), [('M4', '')])
 planted('M4: HTTP_REFERER enforcement off', lambda r: sub(r.find('system/webgui'), 'nohttpreferercheck', '1'),
@@ -482,6 +563,13 @@ if PHP:
             lambda r: setattr(r.find('system/user/password'), 'text', factory), [('U1', 'root')])
     planted('U1: a disabled user with it too',
             lambda r: user(r, 'old-admin', '2000', password=factory, disabled='1'), [('U1', 'old-admin')])
+    # as OPNsense makes one since 26.7.5: PHP's own cost
+    argon2id = hash_of_factory('PASSWORD_ARGON2ID')
+    check('a hash as OPNsense 26.7.5 and later makes it', argon2id[:10], '$argon2id$')
+    planted('U1, and no U2: the factory password in an Argon2id hash',
+            lambda r: setattr(r.find('system/user/password'), 'text', argon2id), [('U1', 'root')])
+planted('not U2: Argon2id, as OPNsense makes a hash since 26.7.5',
+        lambda r: user(r, 'u-argon', '2024', password='$argon2id$v=19$m=65536,t=4,p=1$' + 'm' * 21 + 'g$' + 'm' * 42 + 'k'), [])
 planted('U2: an MD5 crypt hash', lambda r: user(r, 'u-md5', '2001', password='$1$madeup$madeupmadeupmadeupmade'),
         [('U2', 'u-md5')])
 planted('not U2: SHA-512 crypt', lambda r: user(r, 'u-sha', '2002', password='$6$madeup$' + 'm' * 86), [])
@@ -674,8 +762,62 @@ check('outside: a gateway set; "none" is none',
 check('outside: track6, idassoc6 and linklocal are a LAN\'s; a disabled interface faces nothing',
       outside_of({'opt2': {'enable': '1', 'ipaddrv6': 'track6'}, 'opt3': {'enable': '1', 'ipaddrv6': 'linklocal'},
                   'wan': {'enable': None}}), [])
-check('outside: an interface the owner adds in Settings; one that does not exist is left out',
-      outside_of({}, added=('opt1', 'opt9')), ['opt1', 'wan'])
+check('outside: an interface the owner adds in Settings; one that does not exist is left out, and one switched off',
+      (outside_of({}, added=('opt1', 'opt9')), outside_of({'opt1': {'enable': None}}, added=('opt1', 'opt9'))),
+      (['opt1', 'wan'], ['wan']))
+
+
+def outside_by_gateway(*rows, wan=None, at='OPNsense/Gateways', older=()):
+    """Which interfaces face outside, wan with a fixed address and no gateway on itself, and these gateways -
+    (interface, the fields set) - in System: Gateways: Configuration, or in the list of an older release."""
+    tree = fixture()
+    r = tree.getroot()
+    for tag, value in dict({'ipaddr': '203.0.113.2', 'ipaddrv6': None}, **(wan or {})).items():
+        drop(r, 'interfaces/wan/' + tag)
+        if value is not None:
+            sub(r.find('interfaces/wan'), tag, value)
+    for where, gateways in ((at, rows), ('gateways', older)):
+        for interface, fields in gateways:
+            row = sub(node(r, where), 'gateway_item')
+            for tag, value in dict({'name': interface.upper() + '_GW', 'interface': interface, 'ipprotocol': 'inet',
+                                    'gateway': '203.0.113.1'}, **fields).items():
+                sub(row, tag, value)
+    return sorted(audit.Context(r, audit.settings(r, CHECKS)).outside, key=audit.natural)
+
+
+UPSTREAM = {'disabled': '0', 'defaultgw': '1'}
+check('outside: a fixed address whose gateway is in System: Gateways, marked upstream - as the setup wizard writes it',
+      outside_by_gateway(('wan', UPSTREAM)), ['wan'])
+check('outside: not by a gateway without the mark (a router behind the interface), a disabled one, none, or one of an '
+      'interface switched off',
+      [outside_by_gateway(('wan', {'disabled': '0', 'defaultgw': '0'})), outside_by_gateway(('wan', {'disabled': '0'})),
+       outside_by_gateway(('wan', {'disabled': '1', 'defaultgw': '1'})), outside_by_gateway(),
+       outside_by_gateway(('wan', UPSTREAM), wan={'enable': None})], [[], [], [], [], []])
+check('outside: the list of an older release, read where there is none of today\'s and not beside one',
+      [outside_by_gateway(older=[('wan', {'defaultgw': '1'})]),
+       outside_by_gateway(('opt1', {'disabled': '0', 'defaultgw': '0'}), older=[('wan', {'defaultgw': '1'})])],
+      [['wan'], []])
+
+
+def upstream_gateway(r, interface, router):
+    row = sub(node(r, 'OPNsense/Gateways'), 'gateway_item', uuid='88888888-8888-4888-8888-888888888888')
+    for tag, value in (('disabled', '0'), ('name', interface.upper() + '_GW'), ('interface', interface),
+                       ('ipprotocol', 'inet'), ('gateway', router), ('defaultgw', '1')):
+        sub(row, tag, value)
+
+
+def wizard_wan(r):
+    wan = r.find('interfaces/wan')
+    wan.find('ipaddr').text = '203.0.113.2'
+    sub(wan, 'subnet', '24')
+    drop(r, 'interfaces/wan/ipaddrv6')
+    upstream_gateway(r, 'wan', '203.0.113.1')
+
+
+planted('R1 and R4: on a wan with a fixed address, its gateway written by the setup wizard',
+        lambda r: (wizard_wan(r), rule(r, R1), drop(r, 'interfaces/wan/blockpriv')), [('R1', R1), ('R4', 'wan')])
+planted('M1 and R4: a firewall behind another router, its upstream gateway on lan (README, Limits)',
+        lambda r: upstream_gateway(r, 'lan', '192.0.2.254'), [('M1', 'lan'), ('R4', 'lan')])
 
 # --- smaller parts ----------------------------------------------------------------------------------
 
@@ -717,24 +859,57 @@ os.chmod(failing, 0o755)
 audit.PHP = failing
 shown = planted('PHP failing: nothing taken from it', lambda r: None, [])
 check('PHP failing: said', shown['notes'], [{'code': 'php'}])
+CHECKS_SMALL = copy.deepcopy(CHECKS)
+kept_loader = audit.load_checks
+CHECKS_SMALL['thresholds'].update(verify_max_users=1, verify_seconds=2)
+audit.load_checks = lambda path=None: CHECKS_SMALL
+shown = planted('PHP failing, more users than the limit', lambda r: user(r, 'u-late', '2016'), [])
+check('PHP failing, more users than the limit: not that the first were checked', shown['notes'], [{'code': 'php'}])
+# The time over in the middle: an answer for the first two, a third cut short, and none for the last.
+CHECKS_SMALL['thresholds']['verify_max_users'] = 400
+
+
+def php_that(name, *lines):
+    path = os.path.join(TMP, name)
+    with open(path, 'w', encoding='utf-8') as handle:
+        handle.write('\n'.join(('#!/bin/sh',) + lines) + '\n')
+    os.chmod(path, 0o755)
+    return path
+
+
+def four_users(r):
+    for at in range(3):
+        user(r, 'u-%d' % at, '203%d' % at)
+
+
+audit.PHP = php_that('php-slow', 'echo factory', 'echo not', 'printf fac', 'exec sleep 60')
+shown = planted('PHP slower than the time it has: what it answered by then taken', four_users, [('U1', 'root')])
+check('PHP slower than the time it has: how many were checked said', shown['notes'], [{'code': 'verify_limit', 'count': 2}])
+audit.PHP = php_that('php-short', 'echo factory')
+shown = planted('PHP done before its time with an answer for one of the four', four_users, [])
+check('PHP done before its time with an answer for one of the four: not taken for the first ones checked', shown['notes'],
+      [{'code': 'php'}])
+audit.PHP = php_that('php-silent', 'exec sleep 60')
+shown = planted('PHP answering nothing in the time it has', four_users, [])
+check('PHP answering nothing in the time it has: said', shown['notes'], [{'code': 'php'}])
 audit.PHP = kept
 if PHP:
-    CHECKS_SMALL = copy.deepcopy(CHECKS)
-    kept_loader = audit.load_checks
-    CHECKS_SMALL['thresholds']['verify_max_users'] = 1
-    audit.load_checks = lambda path=None: CHECKS_SMALL
+    # PHP itself: the first hash's answer is there while it is at the second, one so costly that it takes minutes
+    costly = '$argon2id$v=19$m=65536,t=4000,p=1$' + 'm' * 21 + 'g$' + 'm' * 42 + 'k'
+    check('pwcheck.php: an answer is out as soon as it is known', audit.factory_passwords([factory, costly], 5), [True])
+    CHECKS_SMALL['thresholds'].update(verify_max_users=1, verify_seconds=CHECKS['thresholds']['verify_seconds'])
     late = bcrypt_of_factory()
     shown = planted('more users than the limit: the first asked, the rest said',
                     lambda r: user(r, 'u-late', '2016', password=late), [])
     check('more users than the limit: said', shown['notes'], [{'code': 'verify_limit', 'count': 1}])
-    audit.load_checks = kept_loader
+audit.load_checks = kept_loader
 
 # --- checks.json --------------------------------------------------------------------------------------
 
 ids = [c['id'] for c in CHECKS['checks']]
-check('checks.json: the 26 checks of phase 0, in five groups', (len(ids), len(set(ids)), sorted(CHECKS['groups'])),
+check('checks.json: 26 checks, in five groups', (len(ids), len(set(ids)), sorted(CHECKS['groups'])),
       (26, 26, ['admin', 'nat', 'rules', 'users', 'xgs']))
-check('checks.json: weights high 15, medium 5, low 1, info 0 (settled point 3)', CHECKS['weights'],
+check('checks.json: weights high 15, medium 5, low 1, info 0', CHECKS['weights'],
       {'high': 15, 'medium': 5, 'low': 1, 'info': 0})
 bad = [c['id'] for c in CHECKS['checks']
        if c['group'] not in CHECKS['groups'] or c['severity'] not in CHECKS['weights']
@@ -901,7 +1076,7 @@ values = [n.text for n in r.iter() if n.tag in ('password', 'authorizedkeys', 'a
 leaks = sorted({v for v in values if v in said})
 check('nothing the configuration holds as a secret, a description or an address is in the answer, the result, '
       'the notice or the log (%d values looked for)' % len(values), leaks, [])
-markers = [m for m in ('$2y$', '$2b$', '$6$', '$1$', 'ssh-rsa', 'ssh-dss', 'ssh-ed25519', '|', 'AAAA')
+markers = [m for m in ('$argon2', '$2y$', '$2b$', '$6$', '$1$', 'ssh-rsa', 'ssh-dss', 'ssh-ed25519', '|', 'AAAA')
            if m in said]
 check('no hash, key, or API key\'s bar in any of it', markers, [])
 check('the planted faults of that configuration found, by name and uuid',

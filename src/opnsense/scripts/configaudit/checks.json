@@ -200,7 +200,7 @@
    "link": "/ui/auth/user",
    "link_ref": "",
    "title": "A password is kept in an old kind of hash",
-   "advice": "It is neither bcrypt nor SHA-512 crypt, the two OPNsense makes today. Set the password again."
+   "advice": "It is none of the kinds OPNsense makes: Argon2id, bcrypt or SHA-512 crypt. Set the password again."
   },
   {
    "id": "U3",

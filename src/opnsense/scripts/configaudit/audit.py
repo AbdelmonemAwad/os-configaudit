@@ -31,8 +31,8 @@ never on a command line where ps would show them, and come back as "factory" or 
 is kept in /var/db/os-configaudit (0750), and the system log (System: Log Files: General) gets
 counts only.
 
-The checks are the 26 of phase 0 (exec-new-p0/os-configaudit-p0.md, settled 2026-11-18): their
-logic is here, their weights, texts, links, thresholds and on/off in checks.json.
+The logic of the 26 checks is here, their weights, texts, links, thresholds and on/off in
+checks.json.
 """
 
 import base64
@@ -70,8 +70,9 @@ XGS_MODEL = '/usr/local/opnsense/mvc/app/models/OPNsense/XGS/XGS.xml'
 VERSION = 1
 
 # An interface faces outside when it is enabled and takes its address from a provider - these types,
-# as interfaces.php stores them - or has a gateway set (settled point 2). track6, idassoc6 and
-# linklocal are a LAN's IPv6 types, and leave an interface inside.
+# as interfaces.php stores them - or has a gateway: one set on the interface itself, or one of System:
+# Gateways: Configuration marked Upstream Gateway. track6, idassoc6 and linklocal are a LAN's IPv6
+# types, and leave an interface inside.
 DYNAMIC4 = {'dhcp', 'ppp', 'pppoe', 'pptp', 'l2tp'}
 DYNAMIC6 = {'dhcp6', 'slaac', 'pppoev6', '6rd', '6to4'}
 # OPNsense's own names for ports (PortField's well-known services, 26.7)
@@ -95,6 +96,9 @@ KEY_TYPES = {'ssh-rsa', 'ssh-dss', 'ssh-ed25519', 'ecdsa-sha2-nistp256', 'ecdsa-
              'ecdsa-sha2-nistp521', 'sk-ssh-ed25519@openssh.com', 'sk-ecdsa-sha2-nistp256@openssh.com'}
 # The kinds of login server that ask for a code besides the password (Auth/LocalTOTP.php, LDAPTOTP.php)
 TOTP_TYPES = {'totp', 'ldap-totp'}
+# How the hashes OPNsense makes begin (Auth/User.php: generatePasswordHash(), auth.inc): Argon2id since
+# 26.7.5, bcrypt before that, SHA-512 crypt where the password policy asks for a compliant one
+HASH_KINDS = ('$argon2id$', '$2y$', '$2b$', '$6$')
 # A reference that may go into a link: a uuid, an interface's key
 SAFE_REF = re.compile(r'^[A-Za-z0-9_.-]{1,64}$')
 SEVERITIES = ('high', 'medium', 'low', 'info')
@@ -308,42 +312,43 @@ class Context:
         for interface in (list(node) if node is not None else []):
             if len(interface) or (interface.text or '').strip():
                 self.interfaces[interface.tag] = interface
-        # found: facing outside by their address type or a gateway; added: by Settings
+        # found: facing outside by their address type or a gateway; added: by Settings. Neither when
+        # switched off: OPNsense loads no rule for such an interface.
         self.found = set()
+        uplinks = self.upstream(root)
         for key, interface in self.interfaces.items():
             if not present(interface, 'enable'):
                 continue
             gateways = [text(interface, tag) for tag in ('gateway', 'gatewayv6')]
             if text(interface, 'ipaddr') in DYNAMIC4 or text(interface, 'ipaddrv6') in DYNAMIC6 or \
-                    any(g and g.lower() != 'none' for g in gateways):
+                    any(g and g.lower() != 'none' for g in gateways) or key in uplinks:
                 self.found.add(key)
-        self.added = [key for key in conf['outside'] if key in self.interfaces]
+        self.added = [key for key in conf['outside'] if present(self.interfaces.get(key), 'enable')]
         self.outside = self.found | set(self.added)
         self.groups = {}
         for group in root.findall('ifgroups/ifgroupentry'):
             if text(group, 'ifname'):
                 self.groups[text(group, 'ifname')] = set(items(text(group, 'members')))
-        # the firewall's own addresses, and those written down for each interface
-        self.own = {'127.0.0.1', '::1'}
+        # the firewall's own addresses, by the interface each is written down for; loopback's are always there
         self.addresses = {key: set() for key in self.interfaces}
+        self.addresses.setdefault('lo0', set()).update(('127.0.0.1', '::1'))
         for key, interface in self.interfaces.items():
             for tag in ('ipaddr', 'ipaddrv6'):
                 found = address(text(interface, tag))
                 if found:
-                    self.own.add(found)
                     self.addresses[key].add(found)
         for vip in root.findall('virtualip/vip'):
             found = address(text(vip, 'subnet'))
             if found:
-                self.own.add(found)
-                if text(vip, 'interface') in self.addresses:
-                    self.addresses[text(vip, 'interface')].add(found)
+                self.addresses.setdefault(text(vip, 'interface'), set()).add(found)
         self.any_aliases = set()
         self.net_aliases = {}
         self.port_aliases = {}
         for alias in root.findall('OPNsense/Firewall/Alias/aliases/alias'):
             name, kind = text(alias, 'name'), text(alias, 'type')
-            content = items(text(alias, 'content'))
+            # one switched off is still there and holds nothing: pf has an empty table for it, or a range no
+            # port is in (filter_generate_aliases())
+            content = items(text(alias, 'content')) if text(alias, 'enabled', '1') != '0' else []
             if kind in ('host', 'network', 'networkgroup'):
                 if ANY_NETWORKS & set(content):
                     self.any_aliases.add(name)
@@ -351,22 +356,31 @@ class Context:
                     self.net_aliases[name] = content
             elif kind == 'port':
                 self.port_aliases[name] = content
-        protocol = text(self.webgui, 'protocol', 'https') or 'https'
-        self.http = protocol == 'http'
+        # webgui.inc serves HTTPS for that word alone, and plain HTTP for any other or none
+        self.http = text(self.webgui, 'protocol') != 'https'
         self.gui_port = number(text(self.webgui, 'port'), 80 if self.http else 443, 1, 65535)
         self.ssh_on = present(self.ssh, 'enabled')
         self.ssh_port = number(text(self.ssh, 'port'), 22, 1, 65535)
-        self.management = [(self.gui_port, self.gui_port)]
         # each service's port and the interfaces it listens on: None for every one, as webgui.inc
         # and openssh.inc bind every address when their interfaces are empty (!empty())
         self.services = [(self.gui_port, self.listening(self.webgui))]
         if self.ssh_on:
-            self.management.append((self.ssh_port, self.ssh_port))
             self.services.append((self.ssh_port, self.listening(self.ssh)))
 
     @staticmethod
+    def upstream(root):
+        """The interfaces of the gateways marked Upstream Gateway in System: Gateways: Configuration,
+        where the setup wizard writes the gateway of a WAN with a fixed address - it is not written on
+        the interface. The list of an older configuration is read only where there is none of today's,
+        as OPNsense does (Gateways.php: gatewayIterator())."""
+        rows = root.findall('OPNsense/Gateways/gateway_item') or root.findall('gateways/gateway_item')
+        return {text(row, 'interface') for row in rows if filled(row, 'defaultgw') and not filled(row, 'disabled')}
+
+    @staticmethod
     def listening(node):
-        return set(items(text(node, 'interfaces'))) if filled(node, 'interfaces') else None
+        """The interfaces a service listens on, loopback always with those chosen, as webgui.inc and
+        openssh.inc add it; None for every interface."""
+        return set(items(text(node, 'interfaces'))) | {'lo0'} if filled(node, 'interfaces') else None
 
     def outside_of(self, names, inverted=False, floating=True):
         """The interfaces facing outside that a rule on these interfaces (groups opened) takes
@@ -390,15 +404,19 @@ class Context:
         parts = items(value)
         return not parts or any(p in ANY_NETWORKS or p in self.any_aliases for p in parts)
 
-    def is_self(self, value, negated=False):
-        """The firewall itself: This Firewall, an interface's address, or one of its addresses."""
-        if negated:
-            return False
+    def named(self, value):
+        """The interfaces whose own address a value names: This Firewall's is every one, loopback too,
+        "wanip" is wan, and an address is the interface it is written down for. None: it is not the
+        firewall itself."""
+        held = set()
         for part in items(value):
-            if part == '(self)' or (part.endswith('ip') and part[:-2] in self.interfaces) or \
-                    address(part) in self.own:
-                return True
-        return False
+            if part == '(self)':
+                return set(self.addresses)
+            if part.endswith('ip') and part[:-2] in self.interfaces:
+                held.add(part[:-2])
+            else:
+                held |= {key for key, owned in self.addresses.items() if address(part) in owned}
+        return held
 
     def addressed(self, value):
         """The interfaces whose own address a destination holds: every one for any or an alias of
@@ -421,21 +439,21 @@ class Context:
                          if any(ipaddress.ip_address(a) in network for a in owned)}
         return held
 
+    def answers(self, held, ports):
+        """Whether the web GUI or SSH listens at the firewall's own address on one of these interfaces,
+        on a port of the field."""
+        return any(bool(held) and covers(ports, [(port, port)]) and (listening is None or bool(held & listening))
+                   for port, listening in self.services)
+
     def reaches_management(self, arriving, destination, negated, ports):
         """Whether a pass rule from anywhere, taking TCP on these outside interfaces, reaches the web
-        GUI or SSH. Phase 0's R2: the destination This Firewall or one of the firewall's addresses,
-        on their port. Besides: a destination that holds the firewall's own address on one of these
-        interfaces - any, an alias of everything, the interface's network, or a network holding its
-        address - on the port of a service that listens there."""
-        if self.is_self(destination, negated):
-            return covers(ports, self.management)
+        GUI or SSH: its destination names an address of the firewall's own - This Firewall, "wanip",
+        the address itself - or holds the one on an interface the rule is on - any, an alias of
+        everything, the interface's network, a network holding its address - and there one of the two
+        listens, on a port the rule takes."""
         if negated:
             return False
-        held = self.addressed(destination) & arriving
-        if not held:
-            return False
-        return any(covers(ports, [(port, port)]) and (listening is None or bool(held & listening))
-                   for port, listening in self.services)
+        return self.answers(self.named(destination) | (self.addressed(destination) & arriving), ports)
 
 
 # --- the checks ----------------------------------------------------------------------------------
@@ -451,6 +469,10 @@ def check_rules(ctx, find):
             continue
         if not ctx.is_any(text(rule, 'source_net', 'any'), text(rule, 'source_not') == '1') or \
                 port_ranges(text(rule, 'source_port'), ctx.port_aliases):
+            continue
+        # Match local tag: it takes only what a port forward or another rule tagged, which nothing in the
+        # rule itself tells
+        if text(rule, 'tagged'):
             continue
         ref = rule.get('uuid') or '#%d' % index
         protocol = text(rule, 'protocol', 'any').lower()
@@ -486,8 +508,8 @@ def check_nat(ctx, find, thresholds):
         target = text(rule, 'target')
         destination = port_ranges(text(rule, 'destination/port'), ctx.port_aliases)
         local = port_ranges(text(rule, 'local-port'), ctx.port_aliases) or destination
-        to_self = ctx.is_self(target)
-        if to_self and protocol in TCP and covers(local, ctx.management):
+        to_self = ctx.named(target)
+        if protocol in TCP and ctx.answers(to_self, local):
             find('N1', ref)
         if text(rule, 'pass') == 'pass' or text(rule, 'associated-rule-id') == 'pass':
             find('N2', ref)
@@ -503,7 +525,10 @@ def check_nat(ctx, find, thresholds):
 
 
 def check_admin(ctx, find):
-    if not present(ctx.webgui, 'noantilockout'):
+    # turned off by an empty tag beside the web GUI's settings; OPNsense 27.1's beta moves the switch to the
+    # settings of the rules, as 0 or 1
+    if not present(ctx.webgui, 'noantilockout') and \
+            not filled(ctx.root, 'OPNsense/Firewall/Filter/settings/filter/no_antilockout'):
         # OPNsense's own choice (get_primary_interface_from_list): the first of lan, optN, wan in a
         # natural order, of the interfaces that are not virtual - enabled or not
         real = [key for key, node in ctx.interfaces.items() if not filled(node, 'virtual')
@@ -530,8 +555,10 @@ def check_admin(ctx, find):
 
 def factory_passwords(hashes, seconds):
     """[True, False, ...] - each hash the factory password's or not - by PHP's password_verify, which
-    OPNsense's own login uses: the hashes on pwcheck.php's standard input, one a line. None when PHP
-    gives no full answer."""
+    OPNsense's own login uses: the hashes on pwcheck.php's standard input, one a line. A hash is made
+    slow to check, an Argon2id one slower than a bcrypt one, so when the time is over what was answered
+    by then is kept: the first hashes', fewer answers than hashes. None when PHP gives no answer, or
+    one that is not whole though it had the time."""
     if not hashes:
         return []
     if not os.path.isfile(PHP):
@@ -539,10 +566,15 @@ def factory_passwords(hashes, seconds):
     try:
         done = subprocess.run([PHP, PWCHECK], input=''.join(h + '\n' for h in hashes), capture_output=True,
                               text=True, timeout=seconds)
+        answers = done.stdout.split()
+        if done.returncode != 0 or len(answers) != len(hashes):
+            return None
+    except subprocess.TimeoutExpired as exc:
+        # bytes here, whatever text= says; a line not ended is no answer
+        answers = (exc.stdout or b'').rpartition(b'\n')[0].decode('ascii', 'replace').split()
     except (OSError, subprocess.SubprocessError):
         return None
-    answers = done.stdout.split()
-    if done.returncode != 0 or len(answers) != len(hashes) or set(answers) - {'factory', 'not'}:
+    if not answers or len(answers) > len(hashes) or set(answers) - {'factory', 'not'}:
         return None
     return [answer == 'factory' for answer in answers]
 
@@ -597,7 +629,7 @@ def check_users(ctx, find, thresholds, conf, now, notes):
         ssh_login = bool(secret) and (root_over_ssh if uid == '0' else admin and filled(user, 'shell'))
         if secret and '\n' not in secret:
             hashes.append((name, secret))
-            if not secret.startswith(('$2y$', '$2b$', '$6$')):
+            if not secret.startswith(HASH_KINDS):
                 find('U2', name)
         if active and admin and (not filled(user, 'otp_seed') or not totp_used):
             find('U4', name)
@@ -627,13 +659,12 @@ def check_users(ctx, find, thresholds, conf, now, notes):
             find('U8', name)
     if not filled(webgui, 'enable_password_policy_constraints') or not filled(webgui, 'password_policy_length'):
         find('U3', '')
-    limit = thresholds['verify_max_users']
-    if len(hashes) > limit:
-        notes.append({'code': 'verify_limit', 'count': limit})
-    answers = factory_passwords([h for _, h in hashes[:limit]], thresholds['verify_seconds'])
+    answers = factory_passwords([h for _, h in hashes[:thresholds['verify_max_users']]], thresholds['verify_seconds'])
     if answers is None:
         notes.append({'code': 'php'})
     else:
+        if len(answers) < len(hashes):
+            notes.append({'code': 'verify_limit', 'count': len(answers)})
         for (name, _), factory in zip(hashes, answers):
             if factory:
                 find('U1', name)
@@ -701,8 +732,7 @@ def link(check, ref):
 def view(result, checks, conf):
     """The page's view of a result: each finding with its group, severity, points and link, and
     whether it is accepted now; the score - 100 less the points of every finding not accepted, never
-    under 0 (settled point 3) - the counts, and each check's page, for an accepted finding that is no
-    longer found."""
+    under 0 - the counts, and each check's page, for an accepted finding that is no longer found."""
     weights = checks['weights']
     order = {c['id']: i for i, c in enumerate(checks['checks'])}
     counts = dict.fromkeys(SEVERITIES, 0)
@@ -813,8 +843,8 @@ def run(config, nightly=False, keep=True):
     """The checks run. One that keeps its result waits for a run already going (the 03:30 run, Run
     now in another tab, Settings' Apply) to end, and then reads config.xml itself: runs follow one
     another, each reading the configuration after the one before it has kept what it found, so an
-    older reading never replaces a newer one, and no two run their bcrypts at once. A run on a copy
-    (keep=False) keeps nothing and waits for nothing."""
+    older reading never replaces a newer one, and no two check the password hashes at once. A run on
+    a copy (keep=False) keeps nothing and waits for nothing."""
     if not keep:
         return checked(config, nightly, False)
     with Lock('run.lock'):

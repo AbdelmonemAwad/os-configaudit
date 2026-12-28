@@ -55,7 +55,7 @@
  "Interfaces facing outside:",
  "Interfaces to check as facing outside, besides those that face outside already: an interface that takes its address from a provider - DHCP, PPPoE, PPP, PPTP, L2TP, DHCPv6, SLAAC, PPPoEv6, 6rd or 6to4 - or has a gateway set. Add a VPN, or a network whose hosts are not to be trusted. Every check counts them but the one of Block private and bogon networks: a VPN's peers and such a network's hosts often have private addresses.",
  "It answers on the interfaces that face outside too, as far as the rules let traffic through. Choose the inside interfaces it should listen on.",
- "It is neither bcrypt nor SHA-512 crypt, the two OPNsense makes today. Set the password again.",
+ "It is none of the kinds OPNsense makes: Argon2id, bcrypt or SHA-512 crypt. Set the password again.",
  "It is older than the age Settings gives. Set a new one.",
  "It is the password OPNsense is installed with, known to everyone. Change it now.",
  "Its filter rule is set to Pass: pf lets the forwarded traffic through without a rule, so no rule narrows it or logs it. Set it to Register rule, and narrow that rule.",

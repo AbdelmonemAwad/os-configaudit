@@ -9,8 +9,8 @@
 # BSD-2-Clause licence text, as the licence's first condition requires. Removing, shortening or
 # rewording these lines, or presenting such a work without them, infringes the author's copyright.
 #
-# Once a night, at 03:30 by the firewall's clock (settled point 6): the audit run and its result kept,
-# so the page opens on a fresh one, and a new high finding raised in OPNsense's notices. With the
-# nightly run turned off in Settings it finds that, and exits without running.
+# Once a night, at 03:30 by the firewall's clock: the audit run and its result kept, so the page opens
+# on a fresh one, and a new high finding raised in OPNsense's notices. With the nightly run turned off
+# in Settings it finds that, and exits without running.
 
 30 3 * * * root /usr/local/opnsense/scripts/configaudit/audit.py run --nightly > /dev/null 2>&1

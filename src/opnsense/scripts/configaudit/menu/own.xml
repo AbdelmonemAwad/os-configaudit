@@ -12,8 +12,8 @@
 <menu>
     <!--
         Where os-xgs-npu is not installed: under System, beside Firmware, whose Status checks the
-        packages and this page the configuration (settled point 9). No order is given. place-menu.sh
-        copies this file, or xgs.xml, to the model's Menu/Menu.xml.
+        packages and this page the configuration. No order is given. place-menu.sh copies this file, or
+        xgs.xml, to the model's Menu/Menu.xml.
     -->
     <System>
         <ConfigAudit VisibleName="Configuration Audit" cssClass="fa fa-check-square-o fa-fw" url="/ui/configaudit"/>
