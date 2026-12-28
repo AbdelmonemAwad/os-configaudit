@@ -111,7 +111,7 @@
             'M7': {'title': "{{ lang._('SSH listens on every interface') }}", 'advice': "{{ lang._('It answers on the interfaces that face outside too, as far as the rules let traffic through. Choose the inside interfaces it should listen on.') }}"},
             'M8': {'title': "{{ lang._('The console menu has no password') }}", 'advice': "{{ lang._('Anyone at the console or its serial port gets the menu, and a shell and a factory reset with it. Turn on the password protection of the console menu.') }}"},
             'U1': {'title': "{{ lang._('A user still has the factory password') }}", 'advice': "{{ lang._('It is the password OPNsense is installed with, known to everyone. Change it now.') }}"},
-            'U2': {'title': "{{ lang._('A password is kept in an old kind of hash') }}", 'advice': "{{ lang._('It is neither bcrypt nor SHA-512 crypt, the two OPNsense makes today. Set the password again.') }}"},
+            'U2': {'title': "{{ lang._('A password is kept in an old kind of hash') }}", 'advice': "{{ lang._('It is none of the kinds OPNsense makes: Argon2id, bcrypt or SHA-512 crypt. Set the password again.') }}"},
             'U3': {'title': "{{ lang._('No password policy is in force') }}", 'advice': "{{ lang._('Any password is taken, however short. Turn on the policy of the Local Database server and give it a minimum length.') }}"},
             'U4': {'title': "{{ lang._('An administrator logs in without a second factor') }}", 'advice': "{{ lang._('A password alone guards full access. Give the user a TOTP seed, and choose TOTP servers alone under Authentication, Server in System: Settings: Administration: OPNsense takes the first server that accepts a login, so the Local Database left beside a TOTP server still lets a password alone in.') }}"},
             'U5': {'title': "{{ lang._('A user of SSH has no key while SSH takes passwords') }}", 'advice': "{{ lang._('The user logs in over SSH with a password alone. Give the user a key, then turn password login over SSH off.') }}"},
@@ -161,7 +161,9 @@
             say_held('#ca-held', "{{ lang._('Audit') }}", data && data.selfcheck);
             $('#ca-notes').empty();
             $('#ca-clean').hide();
-            if (!data || data.status === 'error') {
+            /* the audit answers ok, or none before its first run; a call that failed - the session ended,
+               no connection - leaves something else here, and no score */
+            if (!data || (data.status !== 'ok' && data.status !== 'none')) {
                 $cards.append(card('bad', 'fa-check-square-o', "{{ lang._('Configuration Audit') }}",
                     "{{ lang._('Its result could not be read.') }}", ''));
                 $('#ca-none').hide();

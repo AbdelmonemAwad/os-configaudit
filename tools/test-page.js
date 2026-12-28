@@ -17,7 +17,7 @@
  * mapDataToFormUI, saveFormToEndpoint).
  *
  * What is checked: the four cards before a reading, before any run, after one with a high finding,
- * with medium and low only, clean, and when the answer cannot be read; the interfaces facing outside
+ * with medium and low only, clean, and when the answer cannot be read or the call for it failed; the interfaces facing outside
  * (those hidden from the user counted) and what could not be checked, said under them; the line about
  * os-xgs-npu; the grids' formatters - a finding's texts from the map, its object, a hidden one, a
  * count, a link made only of what the API
@@ -89,7 +89,7 @@ class Node {
     get text() {
         if (this.raw !== null) {
             /* a textarea's content is text, markup and all, as a browser parses it */
-            return unescape(this.tag === 'textarea' ? this.raw : this.raw.replace(/<[^>]*>/g, ''));
+            return unescape(this.tag === 'textarea' ? this.raw : this.raw.split(/<[^>]*>/).join(''));
         }
         return this.children.map(c => (typeof c === 'string' ? c : c.text)).join('');
     }
@@ -362,6 +362,17 @@ status({status: 'error'});
 check('... nor when the answer cannot be read', clean(), null);
 status({status: 'error'});
 check('an answer that cannot be read: one red card', cards().map(c => [c.cls, c.value]), [['bad', 'Its result could not be read.']]);
+/* a call that failed is no result: OPNsense's ajaxGet hands {}, or the JSON the refusal came with, and its ajaxCall
+   the request itself, whose status is a number */
+const UNREAD = [[['bad', 'Its result could not be read.']], null, false];
+const nothing = {readyState: 0, status: 0, statusText: 'error'};
+for (const [how, answer] of [['with no body', {}], ['refused, with a body of its own', {status: 403, message: 'Forbidden'}],
+    ['handed over as the request itself', nothing]]) {
+    status(Object.assign({}, run, {score: 100, counts: {high: 0, medium: 0, low: 0, info: 0}}));
+    status(answer);
+    check('a call that failed, ' + how + ': the same card, no score, and nothing said to be checked',
+        [cards().map(c => [c.cls, c.value]), clean(), element('ca-none').shown], UNREAD);
+}
 
 /* Accepted empty: from each load of its own grid - after a delete too */
 const NONE_ACCEPTED = 'No finding is accepted: Accept on a finding in Findings puts it here.';
@@ -468,6 +479,10 @@ element('runAct').handlers.click.call({tagName: 'BUTTON', node: element('runAct'
 check('Run: one POST, the cards drawn from its answer', [asked.map(x => x[0] + ' ' + x[1]), cards()[0].value],
     [['POST /api/configaudit/service/run'], '79 / 100']);
 check('Run: the button usable again after', element('runAct').props.disabled, false);
+answers['/api/configaudit/service/run'] = nothing;
+element('runAct').handlers.click.call({tagName: 'BUTTON', node: element('runAct')});
+check('Run, and the call failed: its result could not be read, the button usable again',
+    [cards().map(c => [c.cls, c.value]), clean(), element('ca-none').shown, element('runAct').props.disabled], UNREAD.concat([false]));
 
 console.log(failed ? failed + ' of ' + checks + ' checks failed' : checks + ' checks passed');
 process.exit(failed ? 1 : 0);

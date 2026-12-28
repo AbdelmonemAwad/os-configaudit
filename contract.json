@@ -68,6 +68,7 @@
     "OPNsense/Firewall/Alias/aliases/alias",
     "OPNsense/Firewall/Filter/onetoone/rule",
     "OPNsense/Firewall/Filter/rules/rule",
+    "OPNsense/Gateways/gateway_item",
     "ifgroups/ifgroupentry",
     "virtualip/vip"
   ],
@@ -76,7 +77,9 @@
     "/usr/local/opnsense/mvc/app/models/OPNsense/XGS/XGS.xml": "os-xgs-npu's",
     "/var/lib/php/tmp/opnsense_acl_cache.json": "OPNsense's ACL cache: core's ACL.php names it in PHP's tempDir at run time. Removed so that this plugin's pages are allowed at once",
     "/var/lib/php/tmp/opnsense_menu_cache.xml": "OPNsense's menu cache: core's MenuSystem.php names it in PHP's tempDir at run time. Removed so that the menu is read again with this plugin's entries",
+    "config.xml OPNsense/Firewall/Filter/settings/filter/no_antilockout": "where the beta of OPNsense 27.1 keeps the switch of system/webgui/noantilockout: not in the model at this release, read by its name",
     "config.xml filter/rule": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
+    "config.xml gateways/gateway_item": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
     "config.xml interfaces": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
     "config.xml nat/rule": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",
     "config.xml system/authserver": "a section of config.xml that no model of OPNsense's declares at this release: read by its name",

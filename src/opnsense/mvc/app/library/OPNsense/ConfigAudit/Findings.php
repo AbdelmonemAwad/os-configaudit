@@ -18,9 +18,9 @@ namespace OPNsense\ConfigAudit;
  * The audit's answer (scripts/configaudit/audit.py, through configd) as the page may show it to the
  * user asking. The findings are a map of the firewall's weak points, so a finding's object - a rule's
  * uuid, an interface, a user's name - and its link are given only to a user who may open the page
- * that fixes it (settled point 7); the finding itself, its check and its severity, are given to every
- * user of the page. The cards get counts and no finding's object; the line under them names an
- * interface facing outside only to a user who may open its page, as R4's object is named.
+ * that fixes it; the finding itself, its check and its severity, are given to every user of the page.
+ * The cards get counts and no finding's object; the line under them names an interface facing outside
+ * only to a user who may open its page, as R4's object is named.
  *
  * Nothing from the answer is passed on as it came: each field is checked for its form - a finding
  * whose object is not one line without quotes or angle brackets, as the model keeps an accepted

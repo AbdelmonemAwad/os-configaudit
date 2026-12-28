@@ -16,9 +16,12 @@
  * ever written back, and the hashes never come on the command line, where ps would show them.
  *
  * The one password tried is the one OPNsense is installed with. password_verify() is what
- * OPNsense's own login uses, so a hash made again with a new salt, or at another cost, is still
- * recognised - phase 0's lab found the factory password on both appliances, once at cost 11. Python
- * 3.13, OPNsense 26.7's, has no crypt module, so audit.py asks PHP, which every OPNsense has.
+ * OPNsense's own login uses, so a hash made again with a new salt, at another cost or of another
+ * kind - bcrypt, Argon2id, SHA-512 crypt - is still recognised. Python 3.13, OPNsense 26.7's, has no
+ * crypt module, so audit.py asks PHP, which every OPNsense has.
+ *
+ * Each answer is written as soon as it is known, so when the time audit.py gives is over, those of
+ * the hashes looked at by then are not lost.
  *
  *   echo "$hash" | php pwcheck.php
  */

@@ -10,8 +10,8 @@
     BSD-2-Clause licence text, as the licence's first condition requires. Removing, shortening or
     rewording these lines, or presenting such a work without them, infringes the author's copyright.
 
-    A configuration in the shape of OPNsense 26.7.9's (its config.xml.sample, and the fields phase 0's
-    lab counted on the second XGS 3300 and the XGS 136), made clean: every check of the audit passes on
+    A configuration in the shape of OPNsense 26.7.9's (its config.xml.sample, and the fields the
+    second XGS 3300's and the XGS 136's have), made clean: every check of the audit passes on
     it, so a fault tools/test-audit.py plants in a copy is the only finding. Every address is a
     documentation one; every hash, seed and key is made up and opens nothing.
 -->

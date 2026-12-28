@@ -20,9 +20,9 @@ use OPNsense\Core\ACL;
 use OPNsense\Core\Backend;
 
 /**
- * Settings, and the findings accepted (settled point 8). A finding is accepted by Accept on an open
- * one; after that only its description is edited. Who may see what follows Findings: an accepted
- * finding's object, like an open one's, only for a user who may open the page that fixes it.
+ * Settings, and the findings accepted. A finding is accepted by Accept on an open one; after that
+ * only its description is edited. Who may see what follows Findings: an accepted finding's object,
+ * like an open one's, only for a user who may open the page that fixes it.
  */
 class SettingsController extends ApiMutableModelControllerBase
 {

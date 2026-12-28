@@ -19,9 +19,9 @@ use OPNsense\System\AbstractStatus;
 use OPNsense\System\SystemStatusCode;
 
 /**
- * The configuration audit in OPNsense's own notices (settled point 10): a high finding that a run
- * found new - one the run before it did not find - is a notice in the header, opening the audit's
- * page, until it is seen (the X), fixed or accepted.
+ * The configuration audit in OPNsense's own notices: a high finding that a run found new - one the
+ * run before it did not find - is a notice in the header, opening the audit's page, until it is seen
+ * (the X), fixed or accepted.
  *
  * It says that there is one, and nothing of what: no check, no object. OPNsense shows a notice only to
  * a user who may open its page (SystemController::statusAction, by the location below), and
