@@ -13,6 +13,10 @@ hash, key or secret is in what it shows or keeps.
 Plugin Changelog
 ================
 
+1.0.5
+
+* Accept Argon2id hashes, and see a WAN with a fixed address as outside
+
 1.0.4
 
 * Where OPNsense's password check gives no answer the audit goes on, and
