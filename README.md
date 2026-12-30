@@ -162,9 +162,9 @@ Authentication), each tried in its order until one accepts.
 - **Objects are named by their keys**: an interface as `opt2`, a rule by its uuid; no description is
   read out.
 - **Where each link lands.** A rule, a forward and a one-to-one rule are opened by their uuid as the
-  page's search (`#search=`), which OPNsense 26.7.9's rule and NAT pages read and match against each
-  rule's uuid; System: Access: Users takes no search, so a user's finding opens the list of users. None
-  of it has been seen in a browser yet.
+  page's search (`#search=`), which OPNsense's rule and NAT pages read and match against each rule's
+  uuid, so the page shows that rule alone; System: Access: Users takes no search, so a user's finding
+  opens the list of users.
 
 ## Not yet, and why
 
@@ -329,10 +329,16 @@ and os-xgs-npu's own check passed on it (10 passed, 0 failed and 1 that does not
   - **the page in a browser**, on the 3300 - Run now gives the score, 7 findings and 0.46 s; a call that
     fails gives one red card, "Its result could not be read.", where 1.0.4 drew "undefined / 100" in green.
 
+- 2026-12-30, 1.0.5 on OPNsense 26.7.11, in a browser signed in to the GUI:
+  - **each link**, on the second XGS 3300 - the ten pages behind the 26 checks open, each the page its check
+    names, with no error in the browser; the interface's page opens on the interface found, with both of its
+    boxes on it; a rule, a port forward and a one-to-one rule, each opened by its uuid, are the only one in
+    their list;
+  - **the page in the light and in the dark look**, on the XGS 136 - 7 findings, 72 of 100, every text
+    readable in both.
+
 Not tested, and why:
 
-- **each finding's link in a browser**, and the page in both themes: they wait for the sitting where the
-  page's photographs are taken, signed in to the GUI. The links were read on the box only (above);
 - **a plain OPNsense** - install and removal on one: the lab's plain OPNsense virtual machine was not
   running, and starting it needs administrator rights on the lab's PC, which these runs did not have;
 - **an update from the buttons of XGS: Updates** - 1.0.0 was the first release, and 1.0.1 to 1.0.3 have
