@@ -190,7 +190,8 @@
             } else if (data.score < 100) {
                 state = 'warn';
             }
-            $cards.append(card(state, 'fa-check-square-o', "{{ lang._('Score') }}", data.score + ' / 100',
+            /* U+2066, U+2069: a page from right to left would write "79 / 100" as "100 / 79" */
+            $cards.append(card(state, 'fa-check-square-o', "{{ lang._('Score') }}", '\u2066' + data.score + ' / 100\u2069',
                 count(open) + ' ' + "{{ lang._('open') }}" + ' · ' + count(data.accepted) + ' ' + "{{ lang._('accepted') }}"));
             $cards.append(card(c.high ? 'bad' : 'ok', 'fa-exclamation-circle', "{{ lang._('High') }}", count(c.high),
                 "{{ lang._('15 points each') }}"));
@@ -203,8 +204,10 @@
             if (data.outside_hidden) {
                 outside.push(plain("{{ lang._('%s hidden') }}").replace('%s', count(data.outside_hidden)));
             }
+            /* the names kept apart from the sentence behind them (U+2068, U+2069): on a page written from right to left
+               "wan. os-xgs-npu" stood as one Latin line, with the two in each other's place */
             $('#ca-outside').text(plain("{{ lang._('Interfaces facing outside:') }}") + ' ' +
-                (outside.length ? outside.join(', ') : plain("{{ lang._('none') }}")) + '.');
+                (outside.length ? '\u2068' + outside.join(', ') + '\u2069' : plain("{{ lang._('none') }}")) + '.');
             $.each(data.notes || [], function (i, note) {
                 if (note_text[note.code]) {
                     $('#ca-notes').append($('<div class="text-warning"/>').text(plain(note_text[note.code]).replace('%s', count(note.count))));

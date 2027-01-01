@@ -329,11 +329,11 @@ const run = {
 status(run);
 const shown = cards();
 check('a run with a high finding: the score red, its sub-line the open and the accepted',
-    [shown[0].cls, shown[0].value, shown[0].sub], ['bad', '79 / 100', '5 open · 1 accepted']);
+    [shown[0].cls, shown[0].value, shown[0].sub], ['bad', '\u206679 / 100\u2069', '5 open · 1 accepted']);
 check('a run with a high finding: High red, Medium amber with low and info', [shown[1].cls, shown[1].value, shown[1].sub,
     shown[2].cls, shown[2].value, shown[2].sub], ['bad', '1', '15 points each', 'warn', '1', 'Low 1 · Info 2']);
 check('the last run: its seconds and the nightly run off', shown[3].sub, (0.21).toLocaleString() + ' s · nightly run off');
-check('the interfaces facing outside', element('ca-outside').text, 'Interfaces facing outside: wan, opt2.');
+check('the interfaces facing outside', element('ca-outside').text, 'Interfaces facing outside: \u2068wan, opt2\u2069.');
 check('what could not be checked, said; a note not known left out', element('ca-notes').children.map(n => n.text),
     ['The factory password was not checked: PHP did not answer.',
         'The factory password was checked for the first 400 users only.']);
@@ -341,10 +341,10 @@ check('with os-xgs-npu: said', [element('ca-xgs').shown, element('ca-alone').sho
     [true, false, false]);
 status(Object.assign({}, run, {outside: ['wan'], outside_hidden: 1}));
 check('an interface facing outside whose page the user may not open: counted, not named', element('ca-outside').text,
-    'Interfaces facing outside: wan, ' + (1).toLocaleString() + ' hidden.');
+    'Interfaces facing outside: \u2068wan, ' + (1).toLocaleString() + ' hidden\u2069.');
 status(Object.assign({}, run, {outside: [], outside_hidden: 2}));
 check('every interface facing outside hidden: counted, not "none"', element('ca-outside').text,
-    'Interfaces facing outside: ' + (2).toLocaleString() + ' hidden.');
+    'Interfaces facing outside: \u2068' + (2).toLocaleString() + ' hidden\u2069.');
 status(Object.assign({}, run, {score: 94, counts: {high: 0, medium: 1, low: 1, info: 0}, notes: []}));
 check('medium and low only: the score amber, High green', cards().map(c => c.cls), ['warn', 'ok', 'warn', '']);
 status(Object.assign({}, run, {score: 100, counts: {high: 0, medium: 0, low: 0, info: 1}, outside: []}));
@@ -467,7 +467,7 @@ check('Accepted: still found, or not any more', [a.found({}, {found: true}), a.f
 status(Object.assign({}, run, {selfcheck: 'off'}));
 check('switched off by the self-check: said above the tabs, the last run\'s score still there', [element('ca-held').shown,
     element('ca-held').text, cards()[0].value], [true, 'Audit: switched off by the self-check: something it relies on in OPNsense ' +
-    'changed. It is switched on again when a later check passes: every hour, and at the next boot or update.', '79 / 100']);
+    'changed. It is switched on again when a later check passes: every hour, and at the next boot or update.', '\u206679 / 100\u2069']);
 status(run);
 check('on again: nothing of it said', element('ca-held').shown, false);
 check('the line lies above the tabs', volt.indexOf('id="ca-held"') > 0 && volt.indexOf('id="ca-held"') < volt.indexOf('id="maintabs"'), true);
@@ -477,7 +477,7 @@ asked.length = 0;
 answers['/api/configaudit/service/run'] = run;
 element('runAct').handlers.click.call({tagName: 'BUTTON', node: element('runAct')});
 check('Run: one POST, the cards drawn from its answer', [asked.map(x => x[0] + ' ' + x[1]), cards()[0].value],
-    [['POST /api/configaudit/service/run'], '79 / 100']);
+    [['POST /api/configaudit/service/run'], '\u206679 / 100\u2069']);
 check('Run: the button usable again after', element('runAct').props.disabled, false);
 answers['/api/configaudit/service/run'] = nothing;
 element('runAct').handlers.click.call({tagName: 'BUTTON', node: element('runAct')});
