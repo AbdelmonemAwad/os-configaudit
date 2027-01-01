@@ -22,11 +22,12 @@
 
 A checklist run against the firewall's configuration - rules, NAT, administration, passwords - with a score and a link to the page that fixes each finding.
 
-> **1.0.5, the latest release (2026-12-28).** The first part is here since 1.0.0, the first release
+> **1.0.6, the latest release (2027-01-01).** The first part is here since 1.0.0, the first release
 > (2026-12-02): the audit, read only, its 26 checks, the score, and a page with each finding and the
-> OPNsense page that fixes it. 1.0.5 takes Argon2id passwords as good and sees a WAN with a fixed
-> address as outside, so new findings can appear; 1.0.1 to 1.0.4 changed its self-check, its source
-> headers and its comments, as each release's notes say. What was run is under
+> OPNsense page that fixes it. 1.0.6 writes the score the right way round on an Arabic page; 1.0.5 takes
+> Argon2id passwords as good and sees a WAN with a fixed address as outside, so new findings can appear;
+> 1.0.1 to 1.0.4 changed its self-check, its source headers and its comments, as each release's notes say.
+> What was run is under
 > [What is tested](#what-is-tested).
 >
 > **Tried on two appliances (2026-11-21 to 2026-12-28).** Installed, run, read through its page's API
