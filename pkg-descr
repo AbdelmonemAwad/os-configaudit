@@ -13,6 +13,16 @@ hash, key or secret is in what it shows or keeps.
 Plugin Changelog
 ================
 
+1.0.6
+
+* With the interface in Arabic the score reads "79 / 100". It was
+  written "100 / 79"
+* The names of the interfaces facing outside end before the next
+  sentence begins there. The last one was drawn as one piece with it
+* The folder of the menu entry can be read by every user after an
+  install from a page too. A web GUI that runs as another user than root
+  would not have shown the entry
+
 1.0.5
 
 * A password OPNsense hashed with Argon2id, as it does since 26.7.5, is
