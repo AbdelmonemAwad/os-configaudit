@@ -39,6 +39,19 @@ A checklist run against the firewall's configuration - rules, NAT, administratio
 
 <p align="center"><b>Contents:</b> <a href="#what-it-does">What it does</a> &middot; <a href="#the-checks">The checks</a> &middot; <a href="#what-it-does-not-do">What it does not do</a> &middot; <a href="#limits">Limits</a> &middot; <a href="#not-yet-and-why">Not yet, and why</a> &middot; <a href="#what-is-tested">What is tested</a> &middot; <a href="#installation">Installation</a> &middot; <a href="#updates">Updates</a> &middot; <a href="#where-it-fits">Where it fits</a> &middot; <a href="#licence">Licence</a></p>
 
+<p>
+<a href="https://npuforge.org/docs/manual/configuration-audit/"><picture>
+  <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="https://npuforge.org/readme/tour/os-configaudit-dark.svg">
+  <source media="(min-width: 641px) and (prefers-color-scheme: light)" srcset="https://npuforge.org/readme/tour/os-configaudit-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://npuforge.org/readme/tour/os-configaudit-narrow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://npuforge.org/readme/tour/os-configaudit-narrow-light.svg">
+  <img src="https://npuforge.org/readme/tour/os-configaudit-light.svg" alt="XGS: Configuration Audit in OPNsense on an XGS 3300, one tab after the other, and under each page what was measured: 0.46 s to hold the whole configuration against 26 checks. It is read, never changed; 14 of 14 faults planted in copies of a configuration were found, each of them once; 0.44 s for the night’s own run at 03:30, with a notice in OPNsense when something is new." width="100%">
+</picture></a>
+</p>
+
+**Its page** on the second XGS 3300, one tab after the other, and under each what was measured. What each part of it
+does, step by step: [the user guide](https://npuforge.org/docs/manual/configuration-audit/).
+
 ## What it does
 
 **System: Configuration Audit** (XGS: Configuration Audit, order 63, when os-xgs-npu is installed), one
