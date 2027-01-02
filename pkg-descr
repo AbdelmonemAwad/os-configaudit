@@ -13,6 +13,11 @@ hash, key or secret is in what it shows or keeps.
 Plugin Changelog
 ================
 
+1.0.7
+
+* Every column of the tables can be reached in a window of 1280 pixels,
+  and full help opens again
+
 1.0.6
 
 * With the interface in Arabic the score reads "79 / 100". It was
