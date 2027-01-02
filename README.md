@@ -22,6 +22,10 @@
 
 A checklist run against the firewall's configuration - rules, NAT, administration, passwords - with a score and a link to the page that fixes each finding.
 
+**How to use its page**, tab by tab, with pictures and what each value means:
+[the user guide](https://npuforge.org/docs/manual/configuration-audit/), and
+[the same in Arabic](https://npuforge.org/ar/manual/configuration-audit/).
+
 > **1.0.6, the latest release (2027-01-01).** The first part is here since 1.0.0, the first release
 > (2026-12-02): the audit, read only, its 26 checks, the score, and a page with each finding and the
 > OPNsense page that fixes it. 1.0.6 writes the score the right way round on an Arabic page; 1.0.5 takes
@@ -169,8 +173,6 @@ Authentication), each tried in its order until one accepts.
 
 ## Not yet, and why
 
-- **photographs of the page** - it was opened and used in a browser on the second XGS 3300 (under
-  [What is tested](#what-is-tested)); its photographs are still to be taken on the lab's appliances.
 - **a plain OPNsense** - not installed on one yet.
 - **the services of other plugins** - UPnP, SNMP and the like: each needs its plugin's model read.
 - **a notice by mail** - through os-netreport's alerts; OPNsense's own notice is here.
