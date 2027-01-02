@@ -30,11 +30,11 @@
     .xgs-card .fa { opacity: 0.35; float: inline-end; font-size: 18px; margin-top: 2px; }
     .xgs-head { padding-top: 5px; padding-bottom: 5px; font-size: 16px; }
     /* KIT-CSS-END */
-    /* A grid whose columns fill the width shows a one-pixel sideways bar when no vertical one takes
-       the difference; wide screens never need to scroll it sideways. */
-    @media (min-width: 768px) {
-        #grid-findings .tabulator-tableholder, #grid-accepted .tabulator-tableholder { overflow-x: hidden; }
-    }
+    /* A theme's line of one pixel beside a grid's rows makes them wider than the grid, and a bar stood under each
+       table: without that line a bar is there when a column is out of view, and it leads to it. */
+    .tabulator .tabulator-tableholder, .tabulator .tabulator-tableholder .tabulator-table { border-left-width: 0; border-right-width: 0; }
+    /* a title of two words takes two lines; a word is never parted */
+    .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title { white-space: normal; word-break: normal; }
     .ca-note { padding: 0 15px 10px; }
     .ca-foot { padding: 0 15px 15px; }
     /* each tab's one line of context; the full help switch at the end of the line */
@@ -80,6 +80,22 @@
             });
         }
         /* KIT-JS-END */
+
+        /* HELP-BEGIN */
+        /* "full help" of a tab: OPNsense 26.7.3 and later opens the help of the form around the switch, and around this one
+           there is none. So the page opens what stands in no form, and keeps the switches of its tabs alike. */
+        function full_help() {
+            const outside = function () {
+                return $(this).closest('form[id^="frm"]').length === 0;
+            };
+            const $switches = $('[id*="show_all_help"]').filter(outside);
+            $switches.click(function () {
+                const on = $(this).hasClass('fa-toggle-on');
+                $switches.toggleClass('fa-toggle-on text-success', on).toggleClass('fa-toggle-off text-danger', !on);
+                $('[data-for*="help_for"]').filter(outside).toggleClass('show', on).toggleClass('hidden', !on);
+            });
+        }
+        /* HELP-END */
 
         /* a part the self-check has switched off (selfcheck.py), or whose switch is not done yet: said above the tabs,
            whichever is open */
@@ -303,6 +319,7 @@
             },
             options: {
                 selection: false,
+                responsive: true,
                 formatters: {
                     severity: function (column, row) {
                         return '<span class="label ' + (severity_label[row.severity] || 'label-default') + '">' +
@@ -361,6 +378,7 @@
             },
             options: Object.assign(accepted_options, {
                 selection: false,
+                responsive: true,
                 formatters: {
                     check: function (column, row) {
                         return '<code>' + row.check + '</code>';
@@ -419,6 +437,7 @@
         cards_wait('#ca-cards', ["{{ lang._('Score') }}", "{{ lang._('High') }}", "{{ lang._('Medium') }}",
             "{{ lang._('Last run') }}"]);
         refresh();
+        full_help();
         keep_tab();
     });
 </script>
@@ -460,7 +479,7 @@
                     <th data-column-id="finding" data-formatter="finding" data-sortable="false">{{ lang._('Finding') }}</th>
                     <th data-column-id="ref" data-formatter="object" data-type="string" data-width="16em">{{ lang._('Object') }}</th>
                     <th data-column-id="link" data-formatter="page" data-sortable="false" data-width="7em">{{ lang._('Fix') }}</th>
-                    <th data-column-id="commands" data-formatter="commands" data-sortable="false" data-width="5em">{{ lang._('Commands') }}</th>
+                    <th data-column-id="commands" data-formatter="commands" data-sortable="false" data-width="7em">{{ lang._('Commands') }}</th>
                 </tr>
             </thead>
             <tbody></tbody>
